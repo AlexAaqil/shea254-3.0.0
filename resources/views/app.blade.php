@@ -30,9 +30,9 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/assets/images/shea-brand/shea254-app-logo.ico" sizes="any">
+        <link rel="icon" href="/assets/images/shea-brand/shea254-app-logo.ico" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/assets/images/shea-brand/shea254-app-logo.jpg">
 
         @fonts
 
