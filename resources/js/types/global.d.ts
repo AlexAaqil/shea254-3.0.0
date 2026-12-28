@@ -18,7 +18,13 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            cart_count: number;
             sidebarOpen: boolean;
+            app: Record<string, unknown>;
+            meta: {
+                enabled: boolean;
+                pixel_id: string | null;
+            };
             [key: string]: unknown;
         };
     }

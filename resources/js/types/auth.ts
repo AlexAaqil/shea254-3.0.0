@@ -2,29 +2,26 @@ export type User = {
     id: number;
     first_name: string;
     last_name: string;
+    full_name: string;
+    name: string;
     email: string;
-    avatar?: string;
+    phone_number: string | null;
+    phone?: string | null;
+    user_level: number | null;
+    role_label: string | null;
+    status_label: string;
+    is_active: boolean;
+    is_admin: boolean;
+    is_super_admin: boolean;
+    is_cashier: boolean;
+    email_verified: boolean;
     email_verified_at: string | null;
-    two_factor_enabled?: boolean;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown;
+    avatar?: string | null;
+    image_url?: string | null;
+    created_at?: string | null;
+    updated_at?: string | null;
 };
 
 export type Auth = {
-    user: User;
-};
-
-export type Passkey = {
-    id: number;
-    name: string;
-    authenticator: string | null;
-    created_at_diff: string;
-    last_used_at_diff: string | null;
-};
-
-export type TwoFactorConfigContent = {
-    title: string;
-    description: string;
-    buttonText: string;
+    user: User | null;
 };

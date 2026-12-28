@@ -30,7 +30,9 @@ const showAvatar = computed(
     </Avatar>
 
     <div class="grid flex-1 text-left text-sm leading-tight">
-        <span class="truncate font-medium">{{ user.first_name }} {{ user.last_name }}</span>
+        <span class="truncate font-medium"
+            >{{ user.first_name }} {{ user.last_name }}</span
+        >
         <span v-if="showEmail" class="text-muted-foreground truncate text-xs">{{
             user.email
         }}</span>

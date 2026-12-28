@@ -1,50 +1,117 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Modules\Delivery\Models\DeliveryArea;
+use Modules\Delivery\Models\DeliveryLocation;
+use Modules\Payment\Models\Payment;
+use Modules\Product\Models\Product;
+use Modules\Product\Models\ProductCategory;
+use Modules\Sales\Models\OrderDelivery;
+use Modules\Sales\Models\OrderItem;
+use Modules\Sales\Models\Sale;
 use Tests\TestCase;
 
-/*
-|--------------------------------------------------------------------------
-| Test Case
-|--------------------------------------------------------------------------
-|
-| The closure you provide to your test functions is always bound to a specific PHPUnit test
-| case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
-| need to change it using the "pest()" function to bind different classes or traits.
-|
-*/
-
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
-
-/*
-|--------------------------------------------------------------------------
-| Expectations
-|--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
-*/
 
 expect()->extend('toBeOne', function () {
     return $this->toBe(1);
 });
 
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-
-function something()
+function adminUser(array $attributes = []): User
 {
-    // ..
+    return User::factory()->superAdmin()->create($attributes);
+}
+
+function makeProduct(array $overrides = []): Product
+{
+    return Product::create(array_merge([
+        'title' => 'Test Product '.uniqid(),
+        'selling_price' => 2000,
+        'buying_price' => 1200,
+        'discount_price' => 0,
+        'stock_count' => 20,
+        'is_visible' => true,
+        'featured' => false,
+        'description' => 'A test product',
+    ], $overrides));
+}
+
+function makeCategory(string $title = 'Shea Butter'): ProductCategory
+{
+    return ProductCategory::create(['title' => $title, 'slug' => Str::slug($title)]);
+}
+
+function makeLocation(string $name = 'Nairobi'): DeliveryLocation
+{
+    return DeliveryLocation::create(['location_name' => $name]);
+}
+
+function makeArea(DeliveryLocation $location, string $name = 'Westlands', float $price = 200): DeliveryArea
+{
+    return DeliveryArea::create([
+        'delivery_location_id' => $location->id,
+        'area_name' => $name,
+        'price' => $price,
+    ]);
+}
+
+function makeOrder(array $overrides = []): Sale
+{
+    return Sale::create(array_merge([
+        'order_number' => 'ord_'.Str::upper(Str::random(6)).'_'.now()->format('dmy'),
+        'order_type' => 1,
+        'discount_code' => null,
+        'discount' => 0,
+        'total_amount' => 2000,
+        'amount_paid' => 0,
+        'payment_method' => 'mpesa',
+        'status' => 'payment_pending',
+        'user_id' => null,
+    ], $overrides));
+}
+
+function makeOrderDelivery(Sale $order, array $overrides = []): OrderDelivery
+{
+    return OrderDelivery::create(array_merge([
+        'order_id' => $order->id,
+        'full_name' => 'Jane Doe',
+        'email' => 'jane@example.com',
+        'phone_number' => '254712345678',
+        'address' => 'Shop',
+        'additional_information' => null,
+        'location' => 'Shop',
+        'area' => 'Shop',
+        'shipping_cost' => 0,
+    ], $overrides));
+}
+
+function makeOrderItem(Sale $order, Product $product, int $quantity = 1, array $overrides = []): OrderItem
+{
+    return OrderItem::create(array_merge([
+        'product_id' => $product->id,
+        'title' => $product->title,
+        'quantity' => $quantity,
+        'buying_price' => $product->buying_price,
+        'selling_price' => $product->effective_price,
+        'order_id' => $order->id,
+    ], $overrides));
+}
+
+function makePayment(Sale $order, array $overrides = []): Payment
+{
+    return $order->payment()->create(array_merge([
+        'payment_gateway' => 'mpesa',
+        'merchant_request_id' => 'mr_123',
+        'checkout_request_id' => 'ws_CO_123',
+        'transaction_reference' => $order->order_number,
+        'response_code' => '0',
+        'response_description' => ['result' => 'accepted'],
+        'customer_message' => 'Success',
+        'status' => 'pending',
+        'order_id' => $order->id,
+    ], $overrides));
 }
