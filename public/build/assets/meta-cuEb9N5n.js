@@ -1,0 +1,1 @@
+function e(e,t={},n){if(typeof window>`u`||typeof window.fbq!=`function`)return;let r=n?{eventID:n}:void 0;r?window.fbq(`track`,e,t,r):window.fbq(`track`,e,t)}export{e as t};
