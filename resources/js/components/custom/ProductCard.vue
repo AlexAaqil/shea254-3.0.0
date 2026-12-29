@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
-import { Star } from '@lucide/vue';
+import { ShoppingCart, Star } from '@lucide/vue';
 import { computed } from 'vue';
 import CartPlusIcon from '@/components/custom/CartPlusIcon.vue';
 import { Badge } from '@/components/ui/badge';
@@ -119,7 +119,8 @@ const addToCart = () => {
                     data-test="add-to-cart"
                     @click="addToCart"
                 >
-                    <CartPlusIcon class="h-4 w-4" />
+                    <CartPlusIcon v-if="quantityInCart > 0" class="h-4 w-4" />
+                    <ShoppingCart v-else class="h-4 w-4" />
                     Add
                     <span
                         v-if="quantityInCart > 0"

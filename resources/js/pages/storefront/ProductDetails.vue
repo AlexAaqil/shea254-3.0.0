@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Minus, Plus, ShoppingBag, Star, Truck } from '@lucide/vue';
+import { Minus, Plus, ShoppingCart, Star, Truck } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import CartPlusIcon from '@/components/custom/CartPlusIcon.vue';
 import ProductCard from '@/components/custom/ProductCard.vue';
@@ -297,7 +297,11 @@ onMounted(() => {
                         :disabled="form.processing"
                         data-test="add-to-cart"
                     >
-                        <CartPlusIcon class="h-5 w-5" />
+                        <CartPlusIcon
+                            v-if="quantityInCart > 0"
+                            class="h-5 w-5"
+                        />
+                        <ShoppingCart v-else class="h-5 w-5" />
                         Add to cart
                         <span
                             v-if="quantityInCart > 0"
@@ -315,7 +319,7 @@ onMounted(() => {
 
                 <div v-else class="flex gap-3">
                     <Button size="lg" disabled class="flex-1">
-                        <ShoppingBag class="h-5 w-5" />
+                        <ShoppingCart class="h-5 w-5" />
                         Out of stock
                     </Button>
                 </div>
@@ -326,7 +330,7 @@ onMounted(() => {
                     <Truck class="mt-0.5 h-5 w-5 shrink-0" />
                     <p>
                         Fast delivery across Kenya, or pick up from our shop.
-                        Pay securely via M-Pesa, Paystack or PayPal at checkout.
+                        Pay securely via M-Pesa or Paystack at checkout.
                     </p>
                 </div>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Check, CreditCard, Store, Truck } from '@lucide/vue';
+import { Check, Store, Truck } from '@lucide/vue';
 import { computed, onMounted, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,13 @@ import { formatKes } from '@/lib/format';
 import { trackMetaEvent } from '@/lib/meta';
 import type { DeliveryArea, DeliveryLocation } from '@/types/models';
 
+// PayPal is disabled for now. Add 'paypal' back to re-enable it.
 type PaymentMethod = 'mpesa' | 'paystack' | 'paypal';
+
+type PaymentBrandIcon = {
+    src: string;
+    alt: string;
+};
 
 const props = defineProps<{
     cart_count: number;
@@ -51,29 +57,54 @@ const form = useForm({
     area: props.defaults.area ? String(props.defaults.area) : '',
     address: props.defaults.address ?? '',
     additional_information: props.defaults.additional_information ?? '',
-    payment_method: (props.defaults.payment_method ?? 'mpesa') as PaymentMethod,
+    payment_method: (props.defaults.payment_method === 'paypal'
+        ? 'mpesa'
+        : (props.defaults.payment_method ?? 'mpesa')) as PaymentMethod,
 });
 
 const paymentMethods: {
     value: PaymentMethod;
     label: string;
     description: string;
+    icons: PaymentBrandIcon[];
 }[] = [
     {
         value: 'mpesa',
         label: 'M-Pesa',
         description: 'Pay with M-Pesa STK push to your phone',
+        icons: [
+            {
+                src: '/assets/images/brand-icons/icon-mpesa-2.svg',
+                alt: 'M-Pesa',
+            },
+        ],
     },
     {
         value: 'paystack',
         label: 'Paystack',
         description: 'Card, bank transfer or mobile money via Paystack',
+        icons: [
+            {
+                src: '/assets/images/brand-icons/icon-visa.svg',
+                alt: 'Visa',
+            },
+            {
+                src: '/assets/images/brand-icons/icon-mastercard.svg',
+                alt: 'Mastercard',
+            },
+            {
+                src: '/assets/images/brand-icons/icon-amex.svg',
+                alt: 'American Express',
+            },
+        ],
     },
-    {
-        value: 'paypal',
-        label: 'PayPal',
-        description: 'Pay securely with your PayPal account',
-    },
+    // PayPal is disabled for now. Uncomment this option to re-enable it.
+    // {
+    //     value: 'paypal',
+    //     label: 'PayPal',
+    //     description: 'Pay securely with your PayPal account',
+    //     icons: [],
+    // },
 ];
 
 const filteredAreas = computed(() => {
@@ -373,7 +404,21 @@ onMounted(() => {
                             "
                             @click="form.payment_method = method.value"
                         >
-                            <CreditCard class="mt-0.5 h-5 w-5 shrink-0" />
+                            <div
+                                class="mt-0.5 flex shrink-0 items-center gap-1.5"
+                            >
+                                <span
+                                    v-for="icon in method.icons"
+                                    :key="icon.alt"
+                                    class="border-border flex h-9 w-9 items-center justify-center rounded-md border bg-white p-1"
+                                >
+                                    <img
+                                        :src="icon.src"
+                                        :alt="icon.alt"
+                                        class="h-full w-full object-contain"
+                                    />
+                                </span>
+                            </div>
                             <div class="flex-1">
                                 <p class="font-medium">{{ method.label }}</p>
                                 <p class="text-muted-foreground text-xs">
