@@ -1,0 +1,162 @@
+@import './forms';
+
+a,
+button {
+    @apply cursor-pointer;
+}
+
+/* Floating WhatsApp button */
+@keyframes whatsapp-pulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+.whatsapp-fab {
+    animation: whatsapp-pulse 2s infinite;
+}
+
+/* Rich text output (product descriptions, blog content) and editor surface */
+.rich-content,
+.rich-editor .ProseMirror {
+    color: var(--foreground);
+    line-height: 1.7;
+    word-break: break-word;
+}
+
+.rich-content .hide {
+    display: none;
+}
+
+.rich-content > :first-child,
+.rich-editor .ProseMirror > :first-child {
+    margin-top: 0;
+}
+
+.rich-content > :last-child,
+.rich-editor .ProseMirror > :last-child {
+    margin-bottom: 0;
+}
+
+.rich-content p,
+.rich-editor .ProseMirror p {
+    margin-bottom: 0.75rem;
+}
+
+.rich-content h1,
+.rich-content h2,
+.rich-content h3,
+.rich-content h4,
+.rich-editor .ProseMirror h1,
+.rich-editor .ProseMirror h2,
+.rich-editor .ProseMirror h3,
+.rich-editor .ProseMirror h4 {
+    color: var(--primary);
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 1.25rem 0 0.5rem;
+}
+
+.rich-content h1,
+.rich-editor .ProseMirror h1 {
+    font-size: 1.875rem;
+}
+
+.rich-content h2,
+.rich-editor .ProseMirror h2 {
+    font-size: 1.5rem;
+}
+
+.rich-content h3,
+.rich-editor .ProseMirror h3 {
+    font-size: 1.25rem;
+}
+
+.rich-content strong,
+.rich-editor .ProseMirror strong {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.rich-content a,
+.rich-editor .ProseMirror a {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+.rich-content ul,
+.rich-content ol,
+.rich-editor .ProseMirror ul,
+.rich-editor .ProseMirror ol {
+    margin: 0.5rem 0 1rem;
+    padding-left: 1.5rem;
+}
+
+.rich-content ul,
+.rich-editor .ProseMirror ul {
+    list-style: disc;
+}
+
+.rich-content ol,
+.rich-editor .ProseMirror ol {
+    list-style: decimal;
+}
+
+.rich-content li,
+.rich-editor .ProseMirror li {
+    margin-bottom: 0.35rem;
+}
+
+.rich-content li > p,
+.rich-editor .ProseMirror li > p {
+    margin-bottom: 0.25rem;
+}
+
+.rich-content blockquote,
+.rich-editor .ProseMirror blockquote {
+    border-left: 3px solid var(--primary);
+    color: var(--muted-foreground);
+    margin: 1rem 0;
+    padding-left: 1rem;
+}
+
+.rich-content hr,
+.rich-editor .ProseMirror hr {
+    border-color: var(--border);
+    margin: 1.5rem 0;
+}
+
+.rich-content code,
+.rich-editor .ProseMirror code {
+    background: var(--muted);
+    border-radius: 0.25rem;
+    font-size: 0.875em;
+    padding: 0.125rem 0.3rem;
+}
+
+.rich-content pre,
+.rich-editor .ProseMirror pre {
+    background: var(--muted);
+    border-radius: 0.5rem;
+    margin: 1rem 0;
+    overflow-x: auto;
+    padding: 0.75rem 1rem;
+}
+
+.rich-editor .ProseMirror {
+    min-height: 190px;
+    outline: none;
+    padding: 0.75rem;
+}
+
+.rich-editor .ProseMirror p.is-editor-empty:first-child::before {
+    color: var(--muted-foreground);
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+}

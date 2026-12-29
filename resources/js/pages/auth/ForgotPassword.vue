@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { login } from '@/routes';
-import { email } from '@/routes/password';
 
 defineOptions({
     layout: {
@@ -32,14 +30,18 @@ defineProps<{
     </div>
 
     <div class="space-y-6">
-        <Form v-bind="email.form()" v-slot="{ errors, processing }">
+        <Form
+            action="/forgot-password"
+            method="post"
+            v-slot="{ errors, processing }"
+        >
             <div class="grid gap-2">
                 <Label for="email">Email address</Label>
                 <Input
                     id="email"
                     type="email"
                     name="email"
-                    autocomplete="off"
+                    autocomplete="email"
                     autofocus
                     placeholder="email@example.com"
                 />
@@ -60,7 +62,7 @@ defineProps<{
 
         <div class="text-muted-foreground space-x-1 text-center text-sm">
             <span>Or, return to</span>
-            <TextLink :href="login()">log in</TextLink>
+            <TextLink href="/login">log in</TextLink>
         </div>
     </div>
 </template>

@@ -1,0 +1,92 @@
+.table-wrapper {
+    @apply overflow-hidden rounded-lg border;
+
+    thead {
+        tr {
+            @apply bg-foreground;
+
+            th {
+                @apply text-background;
+            }
+
+            .id {
+                @apply w-12.5;
+            }
+
+            .actions {
+                @apply text-center;
+            }
+        }
+    }
+
+    tbody {
+        tr {
+            @apply hover:bg-gray-50 dark:hover:bg-gray-800/50;
+
+            .id {
+                @apply font-medium;
+            }
+
+            .pill {
+                @apply rounded-full px-2 py-1 text-xs font-semibold;
+            }
+
+            img {
+                @apply h-15 w-15 rounded-lg object-cover;
+            }
+
+            .actions {
+                @apply text-center;
+
+                .actions-wrapper,
+                .action-buttons {
+                    @apply flex items-center justify-center gap-2;
+
+                    .action {
+                        @apply text-blue-600 hover:underline dark:text-blue-400;
+                    }
+
+                    svg {
+                        @apply h-4 w-4;
+                    }
+
+                    .divider {
+                        @apply text-gray-300 dark:text-gray-700;
+                    }
+
+                    .delete {
+                        @apply text-red-600 dark:text-red-400;
+                    }
+
+                    .btn-sm {
+                        @apply rounded-md px-3 py-1 text-sm transition;
+                    }
+
+                    .btn-primary {
+                        @apply bg-blue-600 text-white hover:bg-blue-700;
+                    }
+
+                    .btn-danger {
+                        @apply bg-red-600 text-white hover:bg-red-700;
+                    }
+
+                    .btn-outline {
+                        @apply border-border text-foreground hover:bg-foreground hover:text-background border;
+                    }
+                }
+            }
+        }
+
+        .blank-table-row {
+            @apply py-8 text-center text-gray-500;
+        }
+    }
+}
+
+.table-results-summary {
+    @apply mt-4 flex flex-col items-center justify-center gap-2 py-4 text-sm text-gray-600 sm:flex-row sm:gap-4 dark:text-gray-400;
+
+    .filtered-results {
+        @apply text-blue-600 dark:text-blue-400;
+    }
+}

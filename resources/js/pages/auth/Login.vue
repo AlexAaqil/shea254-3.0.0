@@ -8,21 +8,17 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
-import { store } from '@/routes/login';
-import { request } from '@/routes/password';
-// import PasskeyVerify from '@/components/PasskeyVerify.vue';
 
 defineOptions({
     layout: {
         title: 'Log in to your account',
-        // description: 'Enter your email and password below to log in',
+        description: 'Enter your email and password below to log in',
     },
 });
 
 defineProps<{
     status?: string;
-    canResetPassword: boolean;
+    canResetPassword?: boolean;
 }>();
 </script>
 
@@ -36,10 +32,9 @@ defineProps<{
         {{ status }}
     </div>
 
-    <!-- <PasskeyVerify /> -->
-
     <Form
-        v-bind="store.form()"
+        action="/login"
+        method="post"
         :reset-on-success="['password']"
         v-slot="{ errors, processing }"
         class="flex flex-col gap-6"
@@ -53,7 +48,6 @@ defineProps<{
                     name="email"
                     required
                     autofocus
-                    :tabindex="1"
                     autocomplete="email"
                     placeholder="email@example.com"
                 />
@@ -64,10 +58,9 @@ defineProps<{
                 <div class="flex items-center justify-between">
                     <Label for="password">Password</Label>
                     <TextLink
-                        v-if="canResetPassword"
-                        :href="request()"
+                        v-if="canResetPassword !== false"
+                        href="/forgot-password"
                         class="text-sm"
-                        :tabindex="5"
                     >
                         Forgot your password?
                     </TextLink>
@@ -76,7 +69,6 @@ defineProps<{
                     id="password"
                     name="password"
                     required
-                    :tabindex="2"
                     autocomplete="current-password"
                     placeholder="Password"
                 />
@@ -85,15 +77,14 @@ defineProps<{
 
             <div class="flex items-center justify-between">
                 <Label for="remember" class="flex items-center space-x-3">
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
+                    <Checkbox id="remember" name="remember" />
                     <span>Remember me</span>
                 </Label>
             </div>
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
-                :tabindex="4"
+                class="mt-2 w-full"
                 :disabled="processing"
                 data-test="login-button"
             >
@@ -104,7 +95,7 @@ defineProps<{
 
         <div class="text-muted-foreground text-center text-sm">
             Don't have an account?
-            <TextLink :href="register()" :tabindex="5">Sign up</TextLink>
+            <TextLink href="/signup">Sign up</TextLink>
         </div>
     </Form>
 </template>

@@ -16,8 +16,10 @@ trait ProfileValidationRules
     protected function profileRules(?int $userId = null): array
     {
         return [
-            'name' => $this->nameRules(),
+            'first_name' => $this->nameRules(70),
+            'last_name' => ['required', 'string', 'max:120'],
             'email' => $this->emailRules($userId),
+            'phone_number' => $this->phoneRules(),
         ];
     }
 
@@ -26,9 +28,19 @@ trait ProfileValidationRules
      *
      * @return array<int, ValidationRule|array<mixed>|string>
      */
-    protected function nameRules(): array
+    protected function nameRules(int $max = 70): array
     {
-        return ['required', 'string', 'max:255'];
+        return ['required', 'string', 'max:'.$max];
+    }
+
+    /**
+     * Get the validation rules used to validate user phone numbers.
+     *
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function phoneRules(): array
+    {
+        return ['nullable', 'string', 'regex:/^(2547|2541)[0-9]{8}$/'];
     }
 
     /**
@@ -41,6 +53,7 @@ trait ProfileValidationRules
         return [
             'required',
             'string',
+            'lowercase',
             'email',
             'max:255',
             $userId === null

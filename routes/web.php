@@ -1,11 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 
-Route::inertia('/', 'Welcome')->name('home');
-
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+// Storefront, account and admin routes are registered by each module's service provider.
+Route::middleware('guest')->group(function () {
+    Route::get('signup', [RegisteredUserController::class, 'create'])->name('signup');
+    Route::post('signup', [RegisteredUserController::class, 'store'])->name('signup.store');
 });
 
 require __DIR__.'/settings.php';
