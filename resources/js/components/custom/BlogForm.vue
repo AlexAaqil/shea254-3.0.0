@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import RichTextEditor from '@/components/custom/RichTextEditor.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import type { Blog, BlogCategory } from '@/types/models';
 
 const props = defineProps<{
@@ -97,12 +97,10 @@ const submit = () => {
 
         <div class="grid gap-2">
             <Label for="content" class="required">Content</Label>
-            <Textarea
+            <RichTextEditor
                 id="content"
                 v-model="form.content"
-                rows="14"
                 placeholder="Write your blog post..."
-                required
             />
             <InputError :message="form.errors.content" />
         </div>

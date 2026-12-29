@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { Leaf, MapPin, ShieldCheck, Sparkles } from '@lucide/vue';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Head } from '@inertiajs/vue3';
+import { Clock, FlaskConical, Leaf, MapPin, Truck } from '@lucide/vue';
 
 defineProps<{
     address?: string | null;
@@ -13,102 +11,106 @@ defineProps<{
     <Head title="About Us">
         <meta
             name="description"
-            content="Learn about Shea254, our handcrafted shea butter and natural skincare products made in Kenya."
+            content="Learn about Shea254, our handcrafted shea butter and natural skincare products made in Nairobi, Kenya."
         />
     </Head>
 
-    <section class="bg-muted/40 py-14">
-        <div class="mx-auto max-w-4xl px-4 text-center lg:px-8">
-            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
-                About Shea254
+    <section
+        class="flex min-h-[20dvh] items-center justify-center overflow-hidden px-4 py-10 md:px-8"
+    >
+        <div class="text-center">
+            <h1
+                class="mb-2 bg-gradient-to-br from-[#1a237e] to-[#5c6bc0] bg-clip-text text-[clamp(2.5em,5vw,4em)] font-extrabold text-transparent"
+            >
+                Why Shea254?
             </h1>
-            <p class="text-muted-foreground mx-auto mt-4 max-w-2xl">
-                We are a Kenyan skincare brand passionate about pure, natural
-                ingredients. From raw shea butter to whipped butters, African
-                black soap and essential oils, every product is crafted with
-                care to nourish your skin.
+            <p class="mx-auto max-w-[600px] text-[1.2em] text-slate-500">
+                Transforming natural beauty through innovation
             </p>
         </div>
     </section>
 
-    <section class="mx-auto max-w-6xl px-4 py-14 lg:px-8">
-        <div class="grid items-center gap-10 lg:grid-cols-2">
-            <img
-                src="/assets/images/shea254-4.png"
-                alt="Shea254 skincare"
-                class="aspect-video w-full rounded-2xl object-cover shadow-lg"
-            />
-            <div class="space-y-4">
-                <h2 class="text-2xl font-bold">Our story</h2>
-                <p class="text-muted-foreground">
-                    Shea254 began with a simple belief: great skincare should be
-                    honest, affordable and rooted in nature. We source quality
-                    shea butter and combine it with carefully selected natural
-                    ingredients to create products that protect, soften and
-                    restore your skin.
-                </p>
-                <p class="text-muted-foreground">
-                    Every batch is handmade in small quantities, so you receive
-                    fresh products made with attention to detail. Whether you
-                    are shopping for yourself or gifting someone special, we are
-                    here to help you build a skincare routine you love.
-                </p>
-            </div>
-        </div>
-
-        <div class="mt-14 grid gap-4 md:grid-cols-3">
-            <Card>
-                <CardContent class="space-y-2 p-6">
-                    <Leaf class="h-8 w-8 text-green-600" />
-                    <h3 class="font-semibold">Natural ingredients</h3>
-                    <p class="text-muted-foreground text-sm">
-                        We choose natural butters, oils and botanicals that are
-                        gentle and effective for everyday skincare.
-                    </p>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardContent class="space-y-2 p-6">
-                    <Sparkles class="h-8 w-8" />
-                    <h3 class="font-semibold">Handcrafted quality</h3>
-                    <p class="text-muted-foreground text-sm">
-                        Our products are made in small batches to keep quality
-                        consistent and ingredients fresh.
-                    </p>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardContent class="space-y-2 p-6">
-                    <ShieldCheck class="h-8 w-8" />
-                    <h3 class="font-semibold">Trusted service</h3>
-                    <p class="text-muted-foreground text-sm">
-                        Order online with secure payment options including
-                        M-Pesa, Paystack and PayPal, delivered to your door.
-                    </p>
-                </CardContent>
-            </Card>
-        </div>
-
+    <section class="py-12">
         <div
-            class="bg-muted/40 mt-14 flex flex-col items-start justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center"
+            class="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 md:px-8 lg:grid-cols-3"
         >
-            <div class="flex items-center gap-3">
-                <MapPin class="text-primary h-5 w-5" />
-                <div>
-                    <p class="font-medium">Visit or contact us</p>
-                    <p class="text-muted-foreground text-sm">
-                        {{ address || 'Nairobi, Kenya' }}
-                    </p>
+            <div class="space-y-4 rounded-lg bg-white p-6 shadow-sm">
+                <div
+                    class="bg-primary text-primary-foreground flex h-[60px] w-[60px] items-center justify-center rounded-lg p-4"
+                >
+                    <Leaf class="h-full w-full" />
                 </div>
+                <h2 class="text-primary text-2xl font-bold">
+                    Natural Ingredients
+                </h2>
+                <p class="text-muted-foreground leading-relaxed">
+                    Ingredients are obtained from natural resources and maintain
+                    their original chemical shape and structure.
+                </p>
             </div>
-            <div class="flex gap-2">
-                <Button variant="outline" as-child>
-                    <Link href="/contact">Contact us</Link>
-                </Button>
-                <Button as-child>
-                    <Link href="/shop">Shop now</Link>
-                </Button>
+
+            <div class="space-y-4 rounded-lg bg-white p-6 shadow-sm">
+                <div
+                    class="bg-primary text-primary-foreground flex h-[60px] w-[60px] items-center justify-center rounded-lg p-4"
+                >
+                    <Truck class="h-full w-full" />
+                </div>
+                <h2 class="text-primary text-2xl font-bold">
+                    Naturally Delivered
+                </h2>
+                <p class="text-muted-foreground leading-relaxed">
+                    Ingredients are harvested or picked and made to undergo some
+                    form of chemical reaction e.g. fermentation or distillation.
+                </p>
             </div>
+
+            <div class="space-y-4 rounded-lg bg-white p-6 shadow-sm">
+                <div
+                    class="bg-primary text-primary-foreground flex h-[60px] w-[60px] items-center justify-center rounded-lg p-4"
+                >
+                    <FlaskConical class="h-full w-full" />
+                </div>
+                <h2 class="text-primary text-2xl font-bold">
+                    Nature Identical
+                </h2>
+                <p class="text-muted-foreground leading-relaxed">
+                    Ingredients are synthetically processed but identical in
+                    their chemical structure to the ingredients found in nature.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-6">
+        <div class="mx-auto max-w-6xl space-y-4 px-4 md:px-8">
+            <p class="flex items-start gap-4">
+                <MapPin class="text-primary mt-0.5 h-5 w-5 shrink-0" />
+                <span v-if="address" class="leading-relaxed" v-html="address" />
+                <span v-else class="leading-relaxed">Nairobi, Kenya</span>
+            </p>
+
+            <p class="flex items-start gap-4">
+                <Clock class="text-primary mt-0.5 h-5 w-5 shrink-0" />
+                <span class="leading-relaxed">
+                    Business Hours <br />
+                    08:00 AM - 05:00 PM
+                </span>
+            </p>
+        </div>
+    </section>
+
+    <section class="bg-gradient-to-b from-slate-50 to-white px-4 py-16 md:px-8">
+        <div
+            class="relative mx-auto h-[65dvh] min-h-[400px] max-w-6xl overflow-hidden rounded-3xl shadow-[0_4px_30px_rgba(0,0,0,0.05),0_2px_4px_rgba(0,0,0,0.02)]"
+        >
+            <iframe
+                src="https://www.google.com/maps/embed?pb=!4v1712003822208!6m8!1m7!1snjt8vM8lwBBNAfQHF3ccfw!2m2!1d-1.282796377812188!2d36.82287824180283!3f28.984308039843892!4f-0.7431016627225233!5f0.7820865974627469"
+                class="absolute inset-0 h-full w-full border-0"
+                allowfullscreen
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                title="Shea254 location map"
+            ></iframe>
         </div>
     </section>
 </template>

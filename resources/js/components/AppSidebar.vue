@@ -2,17 +2,11 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
-    FolderTree,
-    Gift,
     Image,
     LayoutGrid,
-    MapPin,
     MessageSquare,
     Package,
-    Ruler,
     ShoppingCart,
-    Star,
-    Tags,
     Truck,
     Users,
 } from '@lucide/vue';
@@ -50,26 +44,29 @@ const mainNavItems = computed<NavItem[]>(() => {
 
     if (isAdmin.value) {
         items.push(
-            { title: 'Products', href: '/products', icon: Package },
-            { title: 'Categories', href: '/product-categories', icon: Tags },
             {
-                title: 'Measurements',
-                href: '/product-measurements',
-                icon: Ruler,
+                title: 'Products',
+                href: '/products',
+                icon: Package,
+                activeWhen: [
+                    '/products',
+                    '/product-categories',
+                    '/product-measurements',
+                    '/product-offers',
+                    '/product-reviews',
+                ],
             },
-            { title: 'Offers', href: '/product-offers', icon: Gift },
-            { title: 'Product Reviews', href: '/product-reviews', icon: Star },
             {
-                title: 'Delivery Locations',
+                title: 'Deliveries',
                 href: '/delivery-locations',
-                icon: MapPin,
+                icon: Truck,
+                activeWhen: ['/delivery-locations', '/delivery-areas'],
             },
-            { title: 'Delivery Areas', href: '/delivery-areas', icon: Truck },
-            { title: 'Blogs', href: '/blogs', icon: BookOpen },
             {
-                title: 'Blog Categories',
-                href: '/blog-categories',
-                icon: FolderTree,
+                title: 'Blogs',
+                href: '/blogs',
+                icon: BookOpen,
+                activeWhen: ['/blogs', '/blog-categories'],
             },
             { title: 'Users', href: '/users', icon: Users },
         );

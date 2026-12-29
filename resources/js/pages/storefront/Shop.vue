@@ -33,48 +33,56 @@ const applySearch = () => {
 
     <section class="bg-muted/40 py-10">
         <div class="mx-auto max-w-7xl px-4 lg:px-8">
-            <h1 class="text-3xl font-bold tracking-tight">Shop</h1>
-            <p class="text-muted-foreground mt-2">
-                {{ count_products }} products available
-            </p>
+            <div
+                class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between"
+            >
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tight">Shop</h1>
+                    <p class="text-muted-foreground mt-2">
+                        {{ count_products }} products available
+                    </p>
+                </div>
+
+                <form
+                    class="flex w-full gap-2 md:w-[28rem]"
+                    role="search"
+                    @submit.prevent="applySearch"
+                >
+                    <Input
+                        v-model="search"
+                        type="search"
+                        :placeholder="`Search ${count_products} products by title...`"
+                        aria-label="Search products"
+                        class="bg-background h-11 rounded-full px-4"
+                    />
+                    <Button
+                        type="submit"
+                        class="h-11 shrink-0 rounded-full px-5"
+                    >
+                        <Search class="h-4 w-4" />
+                        <span class="ml-1.5">Search</span>
+                    </Button>
+                </form>
+            </div>
         </div>
     </section>
 
     <section class="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div
-            class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
-        >
-            <div class="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" as-child>
-                    <Link href="/shop">All</Link>
-                </Button>
-                <Button
-                    v-for="category in categories"
-                    :key="category.id"
-                    variant="outline"
-                    size="sm"
-                    as-child
-                >
-                    <Link :href="`/products/categorized/${category.slug}`">
-                        {{ category.title }}
-                    </Link>
-                </Button>
-            </div>
-
-            <form
-                class="flex w-full gap-2 lg:w-80"
-                @submit.prevent="applySearch"
+        <div class="mb-6 flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" as-child>
+                <Link href="/shop">All</Link>
+            </Button>
+            <Button
+                v-for="category in categories"
+                :key="category.id"
+                variant="outline"
+                size="sm"
+                as-child
             >
-                <Input
-                    v-model="search"
-                    type="search"
-                    placeholder="Search products..."
-                    aria-label="Search products"
-                />
-                <Button type="submit" variant="outline">
-                    <Search class="h-4 w-4" />
-                </Button>
-            </form>
+                <Link :href="`/products/categorized/${category.slug}`">
+                    {{ category.title }}
+                </Link>
+            </Button>
         </div>
 
         <div

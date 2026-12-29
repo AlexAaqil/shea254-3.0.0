@@ -140,7 +140,7 @@ const navLinks = [
                         />
                         <span
                             v-else
-                            class="bg-foreground text-background flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold"
+                            class="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold"
                         >
                             {{ userInitial }}
                         </span>
@@ -213,7 +213,7 @@ const navLinks = [
                     </Link>
                     <Link
                         href="/signup"
-                        class="bg-foreground text-background rounded-md px-3 py-1.5 text-sm font-medium hover:opacity-90"
+                        class="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1.5 text-sm font-medium"
                     >
                         Sign up
                     </Link>

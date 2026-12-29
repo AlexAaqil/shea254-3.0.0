@@ -3,13 +3,13 @@ import { useForm, router } from '@inertiajs/vue3';
 import { Minus, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ProductImagePicker from '@/components/custom/ProductImagePicker.vue';
+import RichTextEditor from '@/components/custom/RichTextEditor.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { productImageUrl } from '@/lib/format';
 import type {
     Product,
@@ -196,12 +196,16 @@ const submit = () => {
                         </div>
                         <div class="grid gap-2 sm:col-span-2">
                             <Label for="description">Description</Label>
-                            <Textarea
+                            <RichTextEditor
                                 id="description"
                                 v-model="form.description"
-                                rows="5"
                                 placeholder="Describe ingredients, benefits and usage..."
                             />
+                            <p class="text-muted-foreground text-xs">
+                                Use the toolbar to format headings, lists, bold
+                                text and links. Existing HTML descriptions are
+                                loaded as-is and stay HTML.
+                            </p>
                             <InputError :message="form.errors.description" />
                         </div>
                     </div>

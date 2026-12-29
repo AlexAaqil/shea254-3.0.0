@@ -44,12 +44,22 @@ const addToCart = () => {
                 class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 loading="lazy"
             />
-            <span
-                v-if="hasDiscount"
-                class="bg-destructive text-destructive-foreground absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-semibold"
+            <div
+                class="absolute top-2 left-2 z-10 flex flex-col items-start gap-1"
             >
-                Sale
-            </span>
+                <Badge
+                    v-if="product.featured"
+                    class="bg-primary text-primary-foreground text-[10px] shadow-sm"
+                >
+                    Featured
+                </Badge>
+                <span
+                    v-if="hasDiscount"
+                    class="bg-destructive text-destructive-foreground rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-sm"
+                >
+                    Sale
+                </span>
+            </div>
             <span
                 v-if="!inStock"
                 class="bg-background/90 text-foreground absolute right-2 bottom-2 rounded-full px-2 py-0.5 text-xs font-medium"
@@ -81,10 +91,12 @@ const addToCart = () => {
 
             <div class="mt-auto flex items-end justify-between gap-2 pt-2">
                 <div>
-                    <p class="text-sm font-bold">{{ formatKes(price) }}</p>
+                    <p class="text-primary text-xl font-bold">
+                        {{ formatKes(price) }}
+                    </p>
                     <p
                         v-if="hasDiscount"
-                        class="text-muted-foreground text-xs line-through"
+                        class="text-muted-foreground text-sm line-through"
                     >
                         {{ formatKes(originalPrice) }}
                     </p>
@@ -99,13 +111,6 @@ const addToCart = () => {
                     Add
                 </Button>
             </div>
-            <Badge
-                v-if="product.featured"
-                variant="secondary"
-                class="w-fit text-[10px]"
-            >
-                Featured
-            </Badge>
         </div>
     </div>
 </template>

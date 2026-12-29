@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowRight, Leaf, ShieldCheck, Sparkles, Truck } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ProductCard from '@/components/custom/ProductCard.vue';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { useAppConfig } from '@/composables/useAppConfig';
 import { formatKes } from '@/lib/format';
 import type { Order, Product } from '@/types/models';
 
@@ -14,238 +11,286 @@ const props = defineProps<{
     latest_orders: Order[];
 }>();
 
-const categories = computed(() => {
-    const map = new Map<
-        string,
-        { title: string; slug: string; count: number }
-    >();
+const { brandDescription } = useAppConfig();
 
-    for (const product of props.featured_products) {
-        const category = product.product_category;
+const categoryGroups = [
+    [
+        { title: 'Raw Butters', slug: 'raw-butters' },
+        { title: 'Whipped Butters', slug: 'whipped-butters' },
+    ],
+    [
+        { title: 'African Black Soap', slug: 'black-soap' },
+        { title: 'Scrubs', slug: 'scrubs' },
+    ],
+    [
+        { title: 'Essential Oils', slug: 'essential-oils' },
+        { title: 'Carrier Oils', slug: 'carrier-oils' },
+    ],
+    [
+        { title: 'Toners & Serums', slug: 'toners-serums' },
+        { title: 'Cream & Gels', slug: 'creams-gels' },
+    ],
+];
 
-        if (!category) {
-            continue;
-        }
+const heroImages = [
+    '/assets/images/shea254-1.jpg',
+    '/assets/images/shea254-2.png',
+    '/assets/images/shea254-3.png',
+    '/assets/images/shea254-4.png',
+    '/assets/images/shea254-5.png',
+    '/assets/images/shea254-6.jpeg',
+    '/assets/images/shea254-7.jpeg',
+    '/assets/images/shea254-8.jpeg',
+];
 
-        const existing = map.get(category.slug);
+const currentImage = ref(0);
+let slideshowTimer: number | undefined;
 
-        if (existing) {
-            existing.count += 1;
-        } else {
-            map.set(category.slug, {
-                title: category.title,
-                slug: category.slug,
-                count: 1,
-            });
-        }
+onMounted(() => {
+    slideshowTimer = window.setInterval(() => {
+        currentImage.value = (currentImage.value + 1) % heroImages.length;
+    }, 5000);
+});
+
+onBeforeUnmount(() => {
+    if (slideshowTimer !== undefined) {
+        window.clearInterval(slideshowTimer);
+    }
+});
+
+const featured = computed(() => props.featured_products ?? []);
+
+const blurredPhone = (phone?: string | null): string => {
+    if (!phone) {
+        return '';
     }
 
-    return Array.from(map.values());
-});
+    let normalized = phone.replace(/[+\s]/g, '').trim();
+
+    if (/^254\d{9}$/.test(normalized)) {
+        normalized = `0${normalized.slice(3)}`;
+    }
+
+    if (!/^0\d{9}$/.test(normalized)) {
+        return normalized;
+    }
+
+    return `${normalized.slice(0, 4)} *** *${normalized.slice(-2)}`;
+};
 </script>
 
 <template>
-    <Head title="Pure Handcrafted Shea & Skincare">
+    <Head title="Skin Care Experts in Nairobi, Kenya">
         <meta
             name="description"
-            content="Best skin care experts in Nairobi, Kenya. Raw shea butter, African black soap, essential oils, whipped butters, scrubs, carrier oils, creams and gels."
+            content="Best skin care experts in Nairobi, Kenya. We offer the best shea butter products, raw butters, african black soap, essential oils, toners & Serums, whipped butters, scrubs, carrier oils, cream and gels."
+        />
+        <meta
+            name="keywords"
+            content="shea butter, african black soap, essential oils, skincare Nairobi"
         />
         <meta property="og:title" content="Shea254" />
-        <meta
-            property="og:description"
-            content="Pure, handcrafted shea butter and natural skincare made in Kenya."
-        />
+        <meta property="og:description" content="Best skin care experts" />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="/assets/images/shea254-logo.jpg" />
     </Head>
 
-    <section class="relative overflow-hidden">
-        <div
-            class="from-muted/70 via-background to-background bg-gradient-to-br"
-        >
+    <!-- Category strip -->
+    <section class="flex min-h-[200px] items-center">
+        <div class="mx-auto w-full max-w-7xl px-4 lg:px-8">
             <div
-                class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 lg:grid-cols-2 lg:px-8 lg:py-24"
+                class="bg-secondary/50 flex gap-6 overflow-x-auto rounded-2xl px-6 py-6"
             >
-                <div class="space-y-6">
-                    <Badge variant="secondary" class="px-3 py-1">
-                        <Sparkles class="mr-1 h-3.5 w-3.5" />
-                        Handmade in Kenya
-                    </Badge>
-                    <h1
-                        class="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl"
+                <div
+                    v-for="(group, groupIndex) in categoryGroups"
+                    :key="groupIndex"
+                    class="flex shrink-0 flex-col gap-4"
+                >
+                    <Link
+                        v-for="category in group"
+                        :key="category.slug"
+                        :href="`/products/categorized/${category.slug}`"
+                        class="border-primary/10 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border bg-white px-6 py-3 text-[0.95rem] font-bold tracking-[0.01em] whitespace-nowrap shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
                     >
-                        Pure shea butter &amp; natural skincare crafted for your
-                        glow.
+                        {{ category.title }}
+                    </Link>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Hero slideshow -->
+    <section class="py-0">
+        <div class="mx-auto max-w-7xl px-4 lg:px-8">
+            <div
+                class="relative h-[40dvh] min-h-[320px] overflow-hidden rounded-3xl md:h-[60dvh]"
+            >
+                <div class="absolute inset-0">
+                    <div
+                        v-for="(image, index) in heroImages"
+                        :key="image"
+                        class="absolute inset-0 transition-opacity duration-1000"
+                        :class="
+                            currentImage === index ? 'opacity-100' : 'opacity-0'
+                        "
+                    >
+                        <img
+                            :src="image"
+                            alt="Shea254 natural skincare"
+                            class="h-full w-full object-cover"
+                            loading="lazy"
+                        />
+                    </div>
+                </div>
+
+                <div class="absolute inset-0 z-10 bg-black/60"></div>
+
+                <div
+                    class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 px-4 text-center text-white md:gap-6"
+                >
+                    <div
+                        class="h-[100px] w-[100px] overflow-hidden rounded-3xl"
+                    >
+                        <img
+                            src="/assets/images/hero-logo.png"
+                            alt="Shea254"
+                            class="hero-logo-spin h-full w-full object-contain"
+                        />
+                    </div>
+                    <h1
+                        class="text-[clamp(2.5em,5vw,4em)] font-extrabold tracking-wide uppercase"
+                    >
+                        Shea.254
                     </h1>
-                    <p class="text-muted-foreground max-w-xl text-lg">
-                        Discover raw butters, African black soap, essential
-                        oils, whipped butters and more — made with care in
-                        Nairobi and delivered across Kenya.
+                    <p class="text-[clamp(1.2em,2vw,1.6em)] font-bold">
+                        {{ brandDescription }}
                     </p>
-                    <div class="flex flex-wrap gap-3">
-                        <Button size="lg" as-child>
-                            <Link href="/shop">
-                                Shop products
-                                <ArrowRight class="ml-2 h-4 w-4" />
-                            </Link>
-                        </Button>
-                        <Button size="lg" variant="outline" as-child>
-                            <Link href="/about">Our story</Link>
-                        </Button>
-                    </div>
-                    <div class="flex flex-wrap gap-4 pt-2">
-                        <div class="flex items-center gap-2 text-sm">
-                            <Leaf class="h-4 w-4 text-green-600" />
-                            Natural ingredients
-                        </div>
-                        <div class="flex items-center gap-2 text-sm">
-                            <Truck class="h-4 w-4" />
-                            Countrywide delivery
-                        </div>
-                        <div class="flex items-center gap-2 text-sm">
-                            <ShieldCheck class="h-4 w-4" />
-                            Secure payments
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-4">
-                    <img
-                        src="/assets/images/shea254-1.jpg"
-                        alt="Shea254 products"
-                        class="row-span-2 h-full w-full rounded-2xl object-cover shadow-lg"
-                    />
-                    <img
-                        src="/assets/images/shea254-2.png"
-                        alt="Shea butter"
-                        class="aspect-square w-full rounded-2xl object-cover shadow"
-                    />
-                    <img
-                        src="/assets/images/shea254-3.png"
-                        alt="Natural skincare"
-                        class="aspect-square w-full rounded-2xl object-cover shadow"
-                    />
                 </div>
             </div>
         </div>
     </section>
 
-    <section v-if="categories.length" class="py-12">
-        <div class="mx-auto max-w-7xl px-4 lg:px-8">
-            <div class="mb-6 flex items-end justify-between">
-                <div>
-                    <h2 class="text-2xl font-bold">Shop by category</h2>
-                    <p class="text-muted-foreground text-sm">
-                        Find exactly what your skin needs.
-                    </p>
-                </div>
-                <Link
-                    href="/shop"
-                    class="text-primary text-sm font-medium hover:underline"
-                >
-                    View all
-                </Link>
-            </div>
-            <div class="flex flex-wrap gap-3">
-                <Link
-                    v-for="category in categories"
-                    :key="category.slug"
-                    :href="`/products/categorized/${category.slug}`"
-                    class="bg-card hover:bg-accent border-border rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-                >
-                    {{ category.title }} ({{ category.count }})
-                </Link>
-            </div>
+    <!-- About intro -->
+    <section class="py-10 text-center">
+        <div class="mx-auto max-w-[800px] px-4">
+            <h2
+                class="text-primary mb-6 text-[clamp(2rem,5vw,2.5rem)] font-bold"
+            >
+                Discover the Power of Natural Skincare
+            </h2>
+            <p
+                class="mb-8 text-[clamp(1rem,4.5vw,1.2rem)] leading-relaxed text-slate-500"
+            >
+                At Shea.254, we believe in the transformative power of natural
+                ingredients. Our carefully curated collection of shea butters,
+                whipped body butters, toners, and creams are designed to nourish
+                and rejuvenate your skin, leaving you with a radiant, healthy
+                glow.
+            </p>
+            <Link
+                href="/shop"
+                class="bg-primary hover:bg-primary/90 inline-block rounded-3xl px-6 py-3 text-white transition-colors"
+            >
+                Explore Our Collection
+            </Link>
         </div>
     </section>
 
-    <section class="py-12">
+    <!-- Featured products -->
+    <section class="py-8">
         <div class="mx-auto max-w-7xl px-4 lg:px-8">
-            <div class="mb-6 flex items-end justify-between">
-                <div>
-                    <h2 class="text-2xl font-bold">Featured products</h2>
-                    <p class="text-muted-foreground text-sm">
-                        Customer favourites, freshly made.
-                    </p>
-                </div>
+            <div class="mb-8 flex items-center justify-between gap-4">
+                <h2 class="text-lg font-bold uppercase lg:text-3xl">
+                    Most Popular
+                </h2>
                 <Link
                     href="/shop"
-                    class="text-primary text-sm font-medium hover:underline"
+                    class="bg-primary hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors"
                 >
-                    Shop all
+                    Shop All
                 </Link>
             </div>
 
             <div
-                v-if="featured_products.length"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+                v-if="featured.length"
+                class="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4"
             >
                 <ProductCard
-                    v-for="product in featured_products"
+                    v-for="product in featured"
                     :key="product.id"
                     :product="product"
                 />
             </div>
-            <div
-                v-else
-                class="border-border text-muted-foreground rounded-xl border border-dashed p-10 text-center"
-            >
-                Featured products will be available soon.
-                <Link href="/shop" class="text-primary ml-1 underline">
-                    Browse the shop
-                </Link>
-            </div>
+            <p v-else class="text-muted-foreground py-6 text-center">
+                No products found.
+            </p>
         </div>
     </section>
 
-    <section v-if="latest_orders.length" class="bg-muted/30 py-12">
+    <!-- Recent orders -->
+    <section class="py-8 pb-16">
         <div class="mx-auto max-w-7xl px-4 lg:px-8">
-            <h2 class="mb-4 text-2xl font-bold">Recent orders</h2>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <Card
+            <div class="mb-8 flex items-center justify-between gap-4">
+                <h2 class="text-lg font-bold uppercase lg:text-3xl">
+                    Recent Orders
+                </h2>
+            </div>
+
+            <div v-if="latest_orders.length" class="space-y-1">
+                <div
                     v-for="order in latest_orders"
                     :key="order.id"
-                    class="bg-card/70"
+                    class="flex items-center justify-between border-b border-gray-100 py-3 last:border-0"
                 >
-                    <CardContent
-                        class="flex items-center justify-between gap-3 p-4"
-                    >
-                        <div class="min-w-0">
-                            <p class="truncate text-sm font-medium">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-medium text-gray-900">
+                            #{{ order.order_number }}
+                        </p>
+                        <p class="mt-1 text-xs text-gray-500">
+                            {{
+                                order.order_delivery?.full_name ||
+                                'A happy customer'
+                            }}
+                            <template v-if="order.order_delivery?.phone_number">
+                                &middot;
                                 {{
-                                    order.order_delivery?.full_name ||
-                                    'A happy customer'
+                                    blurredPhone(
+                                        order.order_delivery.phone_number,
+                                    )
                                 }}
-                            </p>
-                            <p class="text-muted-foreground truncate text-xs">
-                                {{
-                                    order.order_items?.[0]?.title ||
-                                    `Order ${order.order_number}`
-                                }}
-                            </p>
-                        </div>
-                        <span class="shrink-0 text-sm font-semibold">
+                            </template>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span
+                            class="rounded bg-green-100 px-2 py-1 text-sm font-semibold text-green-800"
+                        >
+                            {{ order.payment?.status || order.status }}
+                        </span>
+                        <span class="text-sm font-semibold text-gray-700">
                             {{ formatKes(order.total_amount) }}
                         </span>
-                    </CardContent>
-                </Card>
+                    </div>
+                </div>
             </div>
-        </div>
-    </section>
-
-    <section class="py-16">
-        <div
-            class="bg-foreground text-background mx-auto max-w-7xl rounded-3xl px-6 py-12 text-center lg:px-8"
-        >
-            <h2 class="text-2xl font-bold sm:text-3xl">
-                Ready for healthier, glowing skin?
-            </h2>
-            <p class="mt-2 opacity-80">
-                Browse our range of handcrafted skincare and order online today.
+            <p v-else class="py-4 text-center text-sm text-gray-500">
+                No recent orders
             </p>
-            <Button variant="secondary" size="lg" class="mt-6" as-child>
-                <Link href="/shop">Start shopping</Link>
-            </Button>
         </div>
     </section>
 </template>
+
+<style scoped>
+@keyframes hero-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(-360deg);
+    }
+}
+
+.hero-logo-spin {
+    animation: hero-spin 35s linear infinite;
+}
+</style>

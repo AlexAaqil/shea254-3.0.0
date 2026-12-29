@@ -28,9 +28,27 @@ class DashboardController extends Controller
         $user = $request->user();
 
         if ($user->isAdmin()) {
+            $availableYears = $this->availableYears();
+            $year = (int) $request->input('year', Carbon::now()->year);
+
+            if (! in_array($year, $availableYears, true)) {
+                $year = Carbon::now()->year;
+            }
+
+            $report = (string) $request->input('report', 'monthly');
+
+            if (! in_array($report, ['monthly', 'daily', 'weekly'], true)) {
+                $report = 'monthly';
+            }
+
+            $dashboard = $this->adminData($year, $report);
+            $dashboard['available_years'] = $availableYears;
+
             return Inertia::render('Dashboard', [
                 'variant' => 'admin',
-                'dashboard' => $this->adminData(),
+                'year' => $year,
+                'report' => $report,
+                'dashboard' => $dashboard,
             ]);
         }
 
@@ -50,10 +68,8 @@ class DashboardController extends Controller
         ]);
     }
 
-    private function adminData(): array
+    private function adminData(int $year, string $report): array
     {
-        $now = Carbon::now();
-
         $user_counts = User::selectRaw('
             COUNT(CASE WHEN user_level = ? THEN 1 END) as super_admins,
             COUNT(CASE WHEN user_level = ? THEN 1 END) as admins,
@@ -71,13 +87,18 @@ class DashboardController extends Controller
         $cost_of_sales = (float) OrderItem::sum('buying_price');
         $gross_profit = $net_sales - $cost_of_sales;
 
-        // Monthly sales for the current year (portable across MySQL & SQLite).
+        // Monthly sales for the selected year (portable across MySQL & SQLite).
+        $yearStart = Carbon::create($year, 1, 1, 0, 0, 0);
+        $yearEnd = Carbon::create($year, 12, 31, 23, 59, 59);
         $sales_data = array_fill(0, 12, 0.0);
-        $yearSales = Sale::whereYear('created_at', $now->year)->get(['created_at', 'total_amount']);
+        $yearSales = Sale::whereBetween('created_at', [$yearStart, $yearEnd])->get(['created_at', 'total_amount']);
+
         foreach ($yearSales as $sale) {
             $month = (int) $sale->created_at->format('n');
             $sales_data[$month - 1] += (float) $sale->total_amount;
         }
+
+        $sales_chart = $this->salesChart($year, $report);
 
         $locations = OrderDelivery::select('location')->get()->countBy('location')->sortDesc();
 
@@ -93,30 +114,182 @@ class DashboardController extends Controller
             'count_blogs' => Blog::count(),
             'count_blog_categories' => BlogCategory::count(),
             'count_messages' => Comment::count(),
+            'count_out_of_stock' => Product::where('stock_count', '<=', 0)->count(),
+            'count_low_stock' => Product::where('stock_count', '>', 0)
+                ->whereColumn('stock_count', '<=', 'safety_stock')
+                ->count(),
+            'count_pending_orders' => Sale::whereIn('status', ['payment_pending', 'pending'])->count(),
             'gross_sales' => $gross_sales,
             'net_sales' => $net_sales,
             'cost_of_sales' => $cost_of_sales,
             'gross_profit' => $gross_profit,
             'sales_data' => $sales_data,
+            'sales_chart' => $sales_chart,
             'locations_labels' => $locations->keys()->all(),
             'locations_orders' => $locations->values()->all(),
-            'order_trend' => $this->orderTrend(),
-            'gross_sales_trend' => $this->grossSalesTrend(),
-            'net_sales_trend' => $this->netSalesTrend(),
-            'gross_profit_trend' => $this->grossProfitTrend(),
+            'order_trend' => $this->orderTrend($year),
+            'gross_sales_trend' => $this->grossSalesTrend($year),
+            'net_sales_trend' => $this->netSalesTrend($year),
+            'gross_profit_trend' => $this->grossProfitTrend($year),
             'top_products' => $this->topProducts(),
             'recent_orders' => $this->recentOrders(),
         ];
     }
 
-    private function orderTrend(): float
+    /**
+     * @return array<int, int>
+     */
+    private function availableYears(): array
     {
         $now = Carbon::now();
-        $currentStart = Carbon::create($now->year, 1, 1);
-        $previousStart = $currentStart->copy()->subYear();
-        $previousEnd = $now->copy()->subYear();
+        $earliestSaleDate = Sale::min('created_at');
+        $earliestYear = $earliestSaleDate
+            ? Carbon::parse((string) $earliestSaleDate)->year
+            : $now->year;
 
-        $current = Sale::whereBetween('created_at', [$currentStart, $now])->count();
+        // Always include the previous year so year-over-year comparisons are one click away.
+        $earliestYear = min($earliestYear, $now->year - 1);
+        $latestYear = max($now->year, $earliestYear);
+
+        return range($latestYear, $earliestYear);
+    }
+
+    /**
+     * @return array{mode: string, year: int, labels: array<int, string>, values: array<int, float>, orders: int, total: float, average_order_value: float}
+     */
+    private function salesChart(int $year, string $report): array
+    {
+        $now = Carbon::now();
+
+        if ($report === 'daily') {
+            $start = $now->copy()->subDays(13)->startOfDay();
+            $end = $now->copy()->endOfDay();
+            $buckets = [];
+
+            for ($i = 0; $i < 14; $i++) {
+                $date = $start->copy()->addDays($i);
+                $buckets[$date->toDateString()] = [
+                    'label' => $date->format('M j'),
+                    'value' => 0.0,
+                    'orders' => 0,
+                ];
+            }
+
+            $sales = Sale::whereBetween('created_at', [$start, $end])->get(['created_at', 'total_amount']);
+
+            foreach ($sales as $sale) {
+                $key = $sale->created_at->toDateString();
+
+                if (isset($buckets[$key])) {
+                    $buckets[$key]['value'] += (float) $sale->total_amount;
+                    $buckets[$key]['orders']++;
+                }
+            }
+
+            return $this->formatSalesChart('daily', $year, array_values($buckets));
+        }
+
+        if ($report === 'weekly') {
+            $start = $now->copy()->startOfWeek(Carbon::MONDAY)->subWeeks(11);
+            $end = $now->copy()->endOfWeek(Carbon::SUNDAY);
+            $buckets = [];
+
+            for ($i = 0; $i < 12; $i++) {
+                $weekStart = $start->copy()->addWeeks($i);
+                $buckets[$weekStart->toDateString()] = [
+                    'label' => $weekStart->format('M j'),
+                    'value' => 0.0,
+                    'orders' => 0,
+                ];
+            }
+
+            $sales = Sale::whereBetween('created_at', [$start, $end])->get(['created_at', 'total_amount']);
+
+            foreach ($sales as $sale) {
+                $key = $sale->created_at->copy()->startOfWeek(Carbon::MONDAY)->toDateString();
+
+                if (isset($buckets[$key])) {
+                    $buckets[$key]['value'] += (float) $sale->total_amount;
+                    $buckets[$key]['orders']++;
+                }
+            }
+
+            return $this->formatSalesChart('weekly', $year, array_values($buckets));
+        }
+
+        $monthLabels = [
+            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+        ];
+        $buckets = array_map(
+            fn (string $label): array => ['label' => $label, 'value' => 0.0, 'orders' => 0],
+            $monthLabels,
+        );
+        $yearStart = Carbon::create($year, 1, 1, 0, 0, 0);
+        $yearEnd = Carbon::create($year, 12, 31, 23, 59, 59);
+        $sales = Sale::whereBetween('created_at', [$yearStart, $yearEnd])->get(['created_at', 'total_amount']);
+
+        foreach ($sales as $sale) {
+            $monthIndex = (int) $sale->created_at->format('n') - 1;
+            $buckets[$monthIndex]['value'] += (float) $sale->total_amount;
+            $buckets[$monthIndex]['orders']++;
+        }
+
+        return $this->formatSalesChart('monthly', $year, $buckets);
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: float, orders: int}>  $buckets
+     * @return array{mode: string, year: int, labels: array<int, string>, values: array<int, float>, orders: int, total: float, average_order_value: float}
+     */
+    private function formatSalesChart(string $mode, int $year, array $buckets): array
+    {
+        $values = array_map(
+            fn (array $bucket): float => round($bucket['value'], 2),
+            $buckets,
+        );
+        $orders = array_sum(array_column($buckets, 'orders'));
+        $total = array_sum($values);
+
+        return [
+            'mode' => $mode,
+            'year' => $year,
+            'labels' => array_column($buckets, 'label'),
+            'values' => $values,
+            'orders' => (int) $orders,
+            'total' => round((float) $total, 2),
+            'average_order_value' => $orders > 0 ? round($total / $orders, 2) : 0.0,
+        ];
+    }
+
+    /**
+     * @return array{0: Carbon, 1: Carbon, 2: Carbon, 3: Carbon}
+     */
+    private function trendRanges(int $year): array
+    {
+        $now = Carbon::now();
+        $start = Carbon::create($year, 1, 1, 0, 0, 0);
+
+        if ($year === $now->year) {
+            $currentStart = $start->copy();
+            $currentEnd = $now->copy();
+            $previousStart = $start->copy()->subYear();
+            $previousEnd = $now->copy()->subYear();
+        } else {
+            $currentStart = $start->copy();
+            $currentEnd = $start->copy()->endOfYear();
+            $previousStart = $start->copy()->subYear();
+            $previousEnd = $previousStart->copy()->endOfYear();
+        }
+
+        return [$currentStart, $currentEnd, $previousStart, $previousEnd];
+    }
+
+    private function orderTrend(int $year): float
+    {
+        [$currentStart, $currentEnd, $previousStart, $previousEnd] = $this->trendRanges($year);
+
+        $current = Sale::whereBetween('created_at', [$currentStart, $currentEnd])->count();
         $previous = Sale::whereBetween('created_at', [$previousStart, $previousEnd])->count();
 
         if ($previous == 0) {
@@ -126,14 +299,11 @@ class DashboardController extends Controller
         return (($current - $previous) / $previous) * 100;
     }
 
-    private function grossSalesTrend(): float
+    private function grossSalesTrend(int $year): float
     {
-        $now = Carbon::now();
-        $currentStart = Carbon::create($now->year, 1, 1);
-        $previousStart = $currentStart->copy()->subYear();
-        $previousEnd = $now->copy()->subYear();
+        [$currentStart, $currentEnd, $previousStart, $previousEnd] = $this->trendRanges($year);
 
-        $current = (float) Sale::whereBetween('created_at', [$currentStart, $now])->sum('total_amount');
+        $current = (float) Sale::whereBetween('created_at', [$currentStart, $currentEnd])->sum('total_amount');
         $previous = (float) Sale::whereBetween('created_at', [$previousStart, $previousEnd])->sum('total_amount');
 
         if ($previous == 0) {
@@ -143,14 +313,11 @@ class DashboardController extends Controller
         return (($current - $previous) / $previous) * 100;
     }
 
-    private function netSalesTrend(): float
+    private function netSalesTrend(int $year): float
     {
-        $now = Carbon::now();
-        $currentStart = Carbon::create($now->year, 1, 1);
-        $previousStart = $currentStart->copy()->subYear();
-        $previousEnd = $now->copy()->subYear();
+        [$currentStart, $currentEnd, $previousStart, $previousEnd] = $this->trendRanges($year);
 
-        $currentData = Sale::whereBetween('created_at', [$currentStart, $now])
+        $currentData = Sale::whereBetween('created_at', [$currentStart, $currentEnd])
             ->selectRaw('SUM(total_amount) as gross_sales, SUM(discount) as total_discount')->first();
         $current = (float) ($currentData->gross_sales ?? 0) - (float) ($currentData->total_discount ?? 0);
 
@@ -165,14 +332,11 @@ class DashboardController extends Controller
         return (($current - $previous) / $previous) * 100;
     }
 
-    private function grossProfitTrend(): float
+    private function grossProfitTrend(int $year): float
     {
-        $now = Carbon::now();
-        $currentStart = Carbon::create($now->year, 1, 1);
-        $previousStart = $currentStart->copy()->subYear();
-        $previousEnd = $now->copy()->subYear();
+        [$currentStart, $currentEnd, $previousStart, $previousEnd] = $this->trendRanges($year);
 
-        $currentData = Sale::whereBetween('sales.created_at', [$currentStart, $now])
+        $currentData = Sale::whereBetween('sales.created_at', [$currentStart, $currentEnd])
             ->join('order_items', 'sales.id', '=', 'order_items.order_id')
             ->selectRaw('SUM(sales.total_amount) - SUM(sales.discount) as net_sales, SUM(order_items.buying_price) as cost_of_sales')
             ->first();

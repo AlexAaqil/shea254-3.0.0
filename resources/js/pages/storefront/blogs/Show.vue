@@ -51,11 +51,7 @@ defineProps<{
             class="bg-muted mt-6 aspect-video w-full rounded-2xl object-cover"
         />
 
-        <div
-            class="prose dark:prose-invert mt-8 max-w-none whitespace-pre-line"
-        >
-            {{ blog.content }}
-        </div>
+        <div class="rich-content mt-8 max-w-none" v-html="blog.content" />
 
         <div class="mt-10 border-t pt-6">
             <Button as-child>

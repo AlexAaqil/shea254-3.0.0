@@ -38,6 +38,18 @@ type RecentOrder = {
     date: string;
 };
 
+type SalesReportMode = 'monthly' | 'daily' | 'weekly';
+
+type SalesChart = {
+    mode: SalesReportMode;
+    year: number;
+    labels: string[];
+    values: number[];
+    orders: number;
+    total: number | string;
+    average_order_value: number | string;
+};
+
 type DashboardData = {
     // Admin
     count_super_admins?: number;
@@ -51,11 +63,16 @@ type DashboardData = {
     count_blogs?: number;
     count_blog_categories?: number;
     count_messages?: number;
+    count_out_of_stock?: number;
+    count_low_stock?: number;
+    count_pending_orders?: number;
     gross_sales?: number;
     net_sales?: number;
     cost_of_sales?: number;
     gross_profit?: number;
     sales_data?: number[];
+    sales_chart?: SalesChart;
+    available_years?: number[];
     locations_labels?: string[];
     locations_orders?: number[];
     order_trend?: number;
@@ -80,6 +97,8 @@ type DashboardData = {
 const props = defineProps<{
     variant: 'admin' | 'cashier' | 'user';
     period?: string;
+    year?: number;
+    report?: string;
     dashboard: DashboardData & {
         orders?: Order[] | number;
     };
@@ -109,16 +128,75 @@ const monthLabels = [
     'Dec',
 ];
 
+const currentYear = new Date().getFullYear();
+
+const selectedYear = computed(() =>
+    Number(props.year ?? props.dashboard.sales_chart?.year ?? currentYear),
+);
+
+const selectedReport = computed<SalesReportMode>(() => {
+    const mode = props.report ?? props.dashboard.sales_chart?.mode ?? 'monthly';
+
+    return mode === 'daily' || mode === 'weekly' ? mode : 'monthly';
+});
+
+const availableYears = computed<number[]>(() => {
+    const years = props.dashboard.available_years ?? [];
+
+    if (years.length > 0) {
+        return years;
+    }
+
+    return [currentYear, currentYear - 1];
+});
+
+const salesChart = computed<SalesChart>(() => {
+    const chart = props.dashboard.sales_chart;
+
+    if (chart && Array.isArray(chart.values) && chart.values.length > 0) {
+        return {
+            ...chart,
+            values: chart.values.map((value) => Number(value ?? 0)),
+        };
+    }
+
+    const values = monthLabels.map((_, index) =>
+        Number(props.dashboard.sales_data?.[index] ?? 0),
+    );
+
+    return {
+        mode: 'monthly',
+        year: selectedYear.value,
+        labels: monthLabels,
+        values,
+        orders: 0,
+        total: values.reduce((sum, value) => sum + value, 0),
+        average_order_value: 0,
+    };
+});
+
 const salesData = computed(() =>
-    monthLabels.map((label, index) => ({
+    salesChart.value.labels.map((label, index) => ({
         label,
-        value: Number(props.dashboard.sales_data?.[index] ?? 0),
+        value: Number(salesChart.value.values[index] ?? 0),
     })),
 );
 
 const maxSale = computed(() =>
     Math.max(...salesData.value.map((item) => item.value), 1),
 );
+
+const reportTitle = computed(() => {
+    if (salesChart.value.mode === 'daily') {
+        return 'Daily sales (last 14 days)';
+    }
+
+    if (salesChart.value.mode === 'weekly') {
+        return 'Weekly sales (last 12 weeks)';
+    }
+
+    return `Monthly sales (${salesChart.value.year})`;
+});
 
 const periodLabels: Record<string, string> = {
     today: 'Today',
@@ -134,6 +212,37 @@ const changePeriod = (event: Event) => {
         { period: period === 'today' ? undefined : period },
         { preserveState: true, replace: true },
     );
+};
+
+const reloadAdminReport = (overrides: { report?: string; year?: number }) => {
+    const report = overrides.report ?? selectedReport.value;
+    const year = overrides.year ?? selectedYear.value;
+    const params: Record<string, string | number | undefined> = {};
+
+    if (report !== 'monthly') {
+        params.report = report;
+    }
+
+    if (year !== currentYear) {
+        params.year = year;
+    }
+
+    router.get('/dashboard', params, {
+        preserveState: true,
+        replace: true,
+    });
+};
+
+const changeReport = (event: Event) => {
+    reloadAdminReport({
+        report: (event.target as HTMLSelectElement).value,
+    });
+};
+
+const changeYear = (event: Event) => {
+    reloadAdminReport({
+        year: Number((event.target as HTMLSelectElement).value),
+    });
 };
 
 const trendText = (value: number | undefined): string => {
@@ -311,6 +420,15 @@ const customerOrderStatus = (order: Order): string =>
                                 {{ trendText(data.order_trend) }}
                             </span>
                             vs last year
+                            <template
+                                v-if="(data.count_pending_orders ?? 0) > 0"
+                            >
+                                &middot;
+                                <span class="text-amber-600">
+                                    {{ data.count_pending_orders }} awaiting
+                                    payment
+                                </span>
+                            </template>
                         </p>
                     </CardContent>
                 </Card>
@@ -328,6 +446,23 @@ const customerOrderStatus = (order: Order): string =>
                         <p class="text-muted-foreground mt-1 text-xs">
                             {{ data.count_product_categories ?? 0 }}
                             categories
+                            <template
+                                v-if="
+                                    (data.count_out_of_stock ?? 0) > 0 ||
+                                    (data.count_low_stock ?? 0) > 0
+                                "
+                            >
+                                &middot;
+                                <span class="text-destructive font-medium">
+                                    {{ data.count_out_of_stock ?? 0 }} out of
+                                    stock
+                                </span>
+                                <template
+                                    v-if="(data.count_low_stock ?? 0) > 0"
+                                >
+                                    &middot; {{ data.count_low_stock }} low
+                                </template>
+                            </template>
                         </p>
                     </CardContent>
                 </Card>
@@ -373,45 +508,122 @@ const customerOrderStatus = (order: Order): string =>
 
             <div class="grid gap-6 lg:grid-cols-3">
                 <Card class="lg:col-span-2">
-                    <CardHeader>
+                    <CardHeader
+                        class="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0"
+                    >
                         <CardTitle class="flex items-center gap-2">
                             <TrendingUp class="h-5 w-5" />
-                            Monthly sales ({{ new Date().getFullYear() }})
+                            {{ reportTitle }}
                         </CardTitle>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select
+                                :value="selectedReport"
+                                class="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                                aria-label="Sales report period"
+                                @change="changeReport"
+                            >
+                                <option value="monthly">Monthly</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="daily">Daily</option>
+                            </select>
+                            <select
+                                v-if="selectedReport === 'monthly'"
+                                :value="String(selectedYear)"
+                                class="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                                aria-label="Sales report year"
+                                @change="changeYear"
+                            >
+                                <option
+                                    v-for="yearOption in availableYears"
+                                    :key="yearOption"
+                                    :value="String(yearOption)"
+                                >
+                                    {{ yearOption }}
+                                </option>
+                            </select>
+                        </div>
                     </CardHeader>
                     <CardContent>
                         <div
-                            class="flex h-56 items-end gap-2 sm:gap-3"
-                            role="img"
-                            aria-label="Monthly sales chart"
+                            class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm"
                         >
-                            <div
-                                v-for="month in salesData"
-                                :key="month.label"
-                                class="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                            <span class="text-muted-foreground">
+                                Total
+                                <strong class="text-foreground ml-1">
+                                    {{ formatKes(salesChart.total) }}
+                                </strong>
+                            </span>
+                            <span class="text-muted-foreground">
+                                Orders
+                                <strong class="text-foreground ml-1">
+                                    {{ formatNumber(salesChart.orders) }}
+                                </strong>
+                            </span>
+                            <span
+                                v-if="Number(salesChart.orders) > 0"
+                                class="text-muted-foreground"
                             >
-                                <span
-                                    class="text-muted-foreground hidden text-[10px] sm:block"
-                                >
+                                Avg order
+                                <strong class="text-foreground ml-1">
                                     {{
-                                        month.value > 0
-                                            ? formatKes(month.value)
-                                            : ''
+                                        formatKes(
+                                            salesChart.average_order_value,
+                                        )
                                     }}
-                                </span>
+                                </strong>
+                            </span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <div
+                                class="flex h-56 items-end gap-2 sm:gap-3"
+                                :class="
+                                    salesData.length > 12
+                                        ? 'min-w-[680px]'
+                                        : 'min-w-[480px] sm:min-w-0'
+                                "
+                                role="img"
+                                :aria-label="`${reportTitle} chart`"
+                            >
                                 <div
-                                    class="bg-primary/80 w-full rounded-t transition-all"
-                                    :style="{
-                                        height: `${Math.max(
-                                            (month.value / maxSale) * 100,
-                                            month.value > 0 ? 4 : 0,
-                                        )}%`,
-                                    }"
-                                    :title="`${month.label}: ${formatKes(month.value)}`"
-                                />
-                                <span class="text-muted-foreground text-xs">
-                                    {{ month.label }}
-                                </span>
+                                    v-for="month in salesData"
+                                    :key="month.label"
+                                    class="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                                >
+                                    <span
+                                        class="text-muted-foreground hidden text-[10px] sm:block"
+                                        :class="
+                                            salesData.length > 12
+                                                ? 'hidden'
+                                                : ''
+                                        "
+                                    >
+                                        {{
+                                            month.value > 0
+                                                ? formatKes(month.value)
+                                                : ''
+                                        }}
+                                    </span>
+                                    <div
+                                        class="bg-primary/80 w-full rounded-t transition-all"
+                                        :style="{
+                                            height: `${Math.max(
+                                                (month.value / maxSale) * 100,
+                                                month.value > 0 ? 4 : 0,
+                                            )}%`,
+                                        }"
+                                        :title="`${month.label}: ${formatKes(month.value)}`"
+                                    />
+                                    <span
+                                        class="text-muted-foreground text-xs"
+                                        :class="
+                                            salesData.length > 12
+                                                ? 'text-[10px]'
+                                                : ''
+                                        "
+                                    >
+                                        {{ month.label }}
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </CardContent>

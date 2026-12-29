@@ -14,7 +14,21 @@ defineProps<{
     items: NavItem[];
 }>();
 
-const { isCurrentUrl } = useCurrentUrl();
+const { isCurrentUrl, currentUrl } = useCurrentUrl();
+
+const isItemActive = (item: NavItem): boolean => {
+    if (
+        item.activeWhen?.some(
+            (path) =>
+                currentUrl.value === path ||
+                currentUrl.value.startsWith(`${path}/`),
+        )
+    ) {
+        return true;
+    }
+
+    return isCurrentUrl(item.href);
+};
 </script>
 
 <template>
@@ -24,7 +38,7 @@ const { isCurrentUrl } = useCurrentUrl();
             <SidebarMenuItem v-for="item in items" :key="item.title">
                 <SidebarMenuButton
                     as-child
-                    :is-active="isCurrentUrl(item.href)"
+                    :is-active="isItemActive(item)"
                     :tooltip="item.title"
                 >
                     <Link :href="item.href">

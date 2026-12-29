@@ -54,6 +54,12 @@ const hasDiscount = computed(() => price.value < originalPrice.value);
 const inStock = computed(() => Number(props.product.stock_count ?? 0) > 0);
 const stockCount = computed(() => Number(props.product.stock_count ?? 0));
 const rating = computed(() => Number(props.product.average_rating ?? 0));
+const descriptionMeta = computed(() =>
+    (props.product.description ?? '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+);
 
 const priceTiers = computed(
     () => props.product.price_tiers ?? props.product.priceTiers ?? [],
@@ -100,7 +106,7 @@ onMounted(() => {
         <meta
             name="description"
             :content="
-                product.description || `Buy ${product.title} online at Shea254.`
+                descriptionMeta || `Buy ${product.title} online at Shea254.`
             "
         />
         <meta property="og:title" :content="product.title" />
@@ -171,7 +177,9 @@ onMounted(() => {
                     <p class="text-muted-foreground text-sm">
                         {{ product.category_title || 'Skincare' }}
                     </p>
-                    <h1 class="mt-1 text-3xl font-bold tracking-tight">
+                    <h1
+                        class="text-primary mt-1 text-3xl font-bold tracking-tight"
+                    >
                         {{ product.title }}
                     </h1>
                     <div class="mt-2 flex items-center gap-2 text-sm">
@@ -199,7 +207,7 @@ onMounted(() => {
                 </div>
 
                 <div class="flex flex-wrap items-baseline gap-3">
-                    <span class="text-3xl font-bold">
+                    <span class="text-primary text-3xl font-bold">
                         {{ formatKes(price) }}
                     </span>
                     <span
@@ -309,13 +317,6 @@ onMounted(() => {
                     </p>
                 </div>
 
-                <div v-if="product.description" class="space-y-2">
-                    <h2 class="text-lg font-semibold">Description</h2>
-                    <p class="text-muted-foreground whitespace-pre-line">
-                        {{ product.description }}
-                    </p>
-                </div>
-
                 <div
                     class="flex items-center justify-between gap-2 border-t pt-4"
                 >
@@ -328,6 +329,17 @@ onMounted(() => {
                 </div>
             </div>
         </div>
+
+        <section
+            v-if="product.description"
+            class="border-border mt-10 border-t pt-8"
+        >
+            <h2 class="text-primary text-2xl font-bold">Description</h2>
+            <div
+                class="rich-content mt-4 max-w-none"
+                v-html="product.description"
+            />
+        </section>
 
         <section class="mt-14">
             <h2 class="mb-6 text-2xl font-bold">Related products</h2>
