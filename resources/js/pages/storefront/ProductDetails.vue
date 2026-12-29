@@ -2,6 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Minus, Plus, ShoppingBag, Star, Truck } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
+import CartPlusIcon from '@/components/custom/CartPlusIcon.vue';
 import ProductCard from '@/components/custom/ProductCard.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { useCartQuantities } from '@/composables/useCartQuantities';
 import { formatKes, productImageUrl, productPrice } from '@/lib/format';
 import { trackMetaEvent } from '@/lib/meta';
 import type { Product, ProductReview } from '@/types/models';
@@ -29,6 +31,11 @@ const form = useForm({
     product_id: props.product.id,
     quantity: 1,
 });
+
+const cartQuantities = useCartQuantities();
+const quantityInCart = computed(() =>
+    Number(cartQuantities.value[String(props.product.id)] ?? 0),
+);
 
 const activeImage = ref(
     props.product.product_images?.[0]
@@ -290,8 +297,14 @@ onMounted(() => {
                         :disabled="form.processing"
                         data-test="add-to-cart"
                     >
-                        <ShoppingBag class="h-5 w-5" />
+                        <CartPlusIcon class="h-5 w-5" />
                         Add to cart
+                        <span
+                            v-if="quantityInCart > 0"
+                            class="bg-primary-foreground text-primary ml-1 rounded-full px-2 py-0.5 text-xs leading-none font-bold"
+                        >
+                            {{ quantityInCart }} in cart
+                        </span>
                     </Button>
                     <InputError
                         :message="

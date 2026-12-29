@@ -50,6 +50,14 @@ class CartService
         return array_sum(Session::get('cart', []));
     }
 
+    /**
+     * @return array<int, int>
+     */
+    public function getQuantities(): array
+    {
+        return array_map('intval', (array) Session::get('cart', []));
+    }
+
     public function getItems()
     {
         if ($this->cachedItems !== null) {

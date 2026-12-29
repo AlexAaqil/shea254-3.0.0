@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
-import { ShoppingBag, Star } from '@lucide/vue';
+import { Star } from '@lucide/vue';
 import { computed } from 'vue';
+import CartPlusIcon from '@/components/custom/CartPlusIcon.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useCartQuantities } from '@/composables/useCartQuantities';
 import { formatKes, productPrice } from '@/lib/format';
 import type { Product } from '@/types/models';
 
@@ -15,6 +17,11 @@ const form = useForm({
     product_id: props.product.id,
     quantity: 1,
 });
+
+const cartQuantities = useCartQuantities();
+const quantityInCart = computed(() =>
+    Number(cartQuantities.value[String(props.product.id)] ?? 0),
+);
 
 const price = computed(() => productPrice(props.product));
 const originalPrice = computed(() => Number(props.product.selling_price ?? 0));
@@ -104,11 +111,22 @@ const addToCart = () => {
                 <Button
                     size="sm"
                     :disabled="form.processing || !inStock"
+                    :title="
+                        quantityInCart > 0
+                            ? `${quantityInCart} in cart`
+                            : 'Add to cart'
+                    "
                     data-test="add-to-cart"
                     @click="addToCart"
                 >
-                    <ShoppingBag class="h-4 w-4" />
+                    <CartPlusIcon class="h-4 w-4" />
                     Add
+                    <span
+                        v-if="quantityInCart > 0"
+                        class="bg-primary-foreground text-primary ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold"
+                    >
+                        {{ quantityInCart }}
+                    </span>
                 </Button>
             </div>
         </div>

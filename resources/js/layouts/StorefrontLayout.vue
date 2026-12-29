@@ -15,6 +15,6 @@ withDefaults(defineProps<{ fluid?: boolean }>(), { fluid: false });
         </main>
         <Footer />
         <FloatingWhatsApp />
-        <Toaster rich-colors position="top-right" />
+        <Toaster rich-colors position="bottom-left" />
     </div>
 </template>

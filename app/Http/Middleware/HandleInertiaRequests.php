@@ -31,6 +31,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $cart = app(CartService::class);
 
         return [
             ...parent::share($request),
@@ -60,7 +61,8 @@ class HandleInertiaRequests extends Middleware
                     'updated_at' => $user->updated_at?->toIso8601String(),
                 ] : null,
             ],
-            'cart_count' => app(CartService::class)->count(),
+            'cart_count' => $cart->count(),
+            'cart_quantities' => $cart->getQuantities(),
             'app' => [
                 'name' => config('app.name'),
                 'slogan' => config('app.slogan'),

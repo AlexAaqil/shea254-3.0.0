@@ -149,12 +149,20 @@ test('cart add and update endpoints validate input', function () {
         ->assertSessionHasErrors(['product_id']);
 });
 
-test('cart count is shared with inertia pages', function () {
+test('cart count and per-product quantities are shared with inertia pages', function () {
     $product = makeProduct();
+    $otherProduct = makeProduct();
 
-    $this->withSession(['cart' => [$product->id => 3]])
+    $this->withSession([
+        'cart' => [
+            $product->id => 3,
+            $otherProduct->id => 2,
+        ],
+    ])
         ->get(route('shop-page'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('cart_count', 3));
+            ->where('cart_count', 5)
+            ->where('cart_quantities.'.$product->id, 3)
+            ->where('cart_quantities.'.$otherProduct->id, 2));
 });
