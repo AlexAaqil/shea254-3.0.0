@@ -35,10 +35,10 @@ class DashboardController extends Controller
                 $year = Carbon::now()->year;
             }
 
-            $report = (string) $request->input('report', 'monthly');
+            $report = (string) $request->input('report', 'year');
 
-            if (! in_array($report, ['monthly', 'daily', 'weekly'], true)) {
-                $report = 'monthly';
+            if (! in_array($report, ['today', 'week', 'month', 'year'], true)) {
+                $report = 'year';
             }
 
             $dashboard = $this->adminData($year, $report);
@@ -102,6 +102,26 @@ class DashboardController extends Controller
 
         $locations = OrderDelivery::select('location')->get()->countBy('location')->sortDesc();
 
+        $todayStart = Carbon::today();
+        $todayEnd = Carbon::today()->endOfDay();
+        $yesterdayStart = Carbon::yesterday();
+        $yesterdayEnd = Carbon::yesterday()->endOfDay();
+
+        $todayRevenue = (float) Sale::where('status', 'paid')
+            ->whereBetween('created_at', [$todayStart, $todayEnd])
+            ->sum('total_amount');
+        $yesterdayRevenue = (float) Sale::where('status', 'paid')
+            ->whereBetween('created_at', [$yesterdayStart, $yesterdayEnd])
+            ->sum('total_amount');
+        $todayOrders = Sale::whereBetween('created_at', [$todayStart, $todayEnd])->count();
+        $yesterdayOrders = Sale::whereBetween('created_at', [$yesterdayStart, $yesterdayEnd])->count();
+        $countPendingOrders = Sale::whereIn('status', ['payment_pending', 'pending'])
+            ->whereBetween('created_at', [$todayStart, $todayEnd])
+            ->count();
+        $countFailedOrders = Sale::where('status', 'failed')
+            ->whereBetween('created_at', [$todayStart, $todayEnd])
+            ->count();
+
         return [
             'count_super_admins' => (int) ($user_counts->super_admins ?? 0),
             'count_admins' => (int) ($user_counts->admins ?? 0),
@@ -118,7 +138,16 @@ class DashboardController extends Controller
             'count_low_stock' => Product::where('stock_count', '>', 0)
                 ->whereColumn('stock_count', '<=', 'safety_stock')
                 ->count(),
-            'count_pending_orders' => Sale::whereIn('status', ['payment_pending', 'pending'])->count(),
+            'count_low_stock_items' => Product::whereColumn('stock_count', '<=', 'safety_stock')->count(),
+            'count_pending_orders' => $countPendingOrders,
+            'count_failed_orders' => $countFailedOrders,
+            'count_needs_attention_orders' => $countPendingOrders + $countFailedOrders,
+            'today_revenue' => $todayRevenue,
+            'yesterday_revenue' => $yesterdayRevenue,
+            'today_revenue_trend' => $this->percentChange($todayRevenue, $yesterdayRevenue),
+            'today_orders' => $todayOrders,
+            'yesterday_orders' => $yesterdayOrders,
+            'today_orders_trend' => $this->percentChange($todayOrders, $yesterdayOrders),
             'gross_sales' => $gross_sales,
             'net_sales' => $net_sales,
             'cost_of_sales' => $cost_of_sales,
@@ -161,15 +190,39 @@ class DashboardController extends Controller
     {
         $now = Carbon::now();
 
-        if ($report === 'daily') {
-            $start = $now->copy()->subDays(13)->startOfDay();
+        if ($report === 'today') {
+            $start = $now->copy()->startOfDay();
             $end = $now->copy()->endOfDay();
             $buckets = [];
 
-            for ($i = 0; $i < 14; $i++) {
+            for ($hour = 0; $hour < 24; $hour++) {
+                $buckets[$hour] = [
+                    'label' => Carbon::createFromTime($hour, 0, 0)->format('ga'),
+                    'value' => 0.0,
+                    'orders' => 0,
+                ];
+            }
+
+            $sales = Sale::whereBetween('created_at', [$start, $end])->get(['created_at', 'total_amount']);
+
+            foreach ($sales as $sale) {
+                $hour = (int) $sale->created_at->format('G');
+                $buckets[$hour]['value'] += (float) $sale->total_amount;
+                $buckets[$hour]['orders']++;
+            }
+
+            return $this->formatSalesChart('today', $year, array_values($buckets));
+        }
+
+        if ($report === 'week') {
+            $start = $now->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
+            $end = $now->copy()->endOfWeek(Carbon::SUNDAY)->endOfDay();
+            $buckets = [];
+
+            for ($i = 0; $i < 7; $i++) {
                 $date = $start->copy()->addDays($i);
                 $buckets[$date->toDateString()] = [
-                    'label' => $date->format('M j'),
+                    'label' => $date->format('D'),
                     'value' => 0.0,
                     'orders' => 0,
                 ];
@@ -186,18 +239,18 @@ class DashboardController extends Controller
                 }
             }
 
-            return $this->formatSalesChart('daily', $year, array_values($buckets));
+            return $this->formatSalesChart('week', $year, array_values($buckets));
         }
 
-        if ($report === 'weekly') {
-            $start = $now->copy()->startOfWeek(Carbon::MONDAY)->subWeeks(11);
-            $end = $now->copy()->endOfWeek(Carbon::SUNDAY);
+        if ($report === 'month') {
+            $start = $now->copy()->startOfMonth()->startOfDay();
+            $end = $now->copy()->endOfMonth()->endOfDay();
             $buckets = [];
 
-            for ($i = 0; $i < 12; $i++) {
-                $weekStart = $start->copy()->addWeeks($i);
-                $buckets[$weekStart->toDateString()] = [
-                    'label' => $weekStart->format('M j'),
+            for ($day = 1; $day <= $now->daysInMonth; $day++) {
+                $date = $start->copy()->day($day);
+                $buckets[$date->toDateString()] = [
+                    'label' => (string) $day,
                     'value' => 0.0,
                     'orders' => 0,
                 ];
@@ -206,7 +259,7 @@ class DashboardController extends Controller
             $sales = Sale::whereBetween('created_at', [$start, $end])->get(['created_at', 'total_amount']);
 
             foreach ($sales as $sale) {
-                $key = $sale->created_at->copy()->startOfWeek(Carbon::MONDAY)->toDateString();
+                $key = $sale->created_at->toDateString();
 
                 if (isset($buckets[$key])) {
                     $buckets[$key]['value'] += (float) $sale->total_amount;
@@ -214,7 +267,7 @@ class DashboardController extends Controller
                 }
             }
 
-            return $this->formatSalesChart('weekly', $year, array_values($buckets));
+            return $this->formatSalesChart('month', $year, array_values($buckets));
         }
 
         $monthLabels = [
@@ -235,7 +288,16 @@ class DashboardController extends Controller
             $buckets[$monthIndex]['orders']++;
         }
 
-        return $this->formatSalesChart('monthly', $year, $buckets);
+        return $this->formatSalesChart('year', $year, $buckets);
+    }
+
+    private function percentChange(float $current, float $previous): float
+    {
+        if ($previous == 0) {
+            return 0.0;
+        }
+
+        return round((($current - $previous) / $previous) * 100, 2);
     }
 
     /**

@@ -13,8 +13,10 @@ import {
     Star,
     Tags,
     TrendingUp,
+    TriangleAlert,
     Truck,
     Users,
+    Wallet,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { Badge } from '@/components/ui/badge';
@@ -38,7 +40,7 @@ type RecentOrder = {
     date: string;
 };
 
-type SalesReportMode = 'monthly' | 'daily' | 'weekly';
+type SalesReportMode = 'today' | 'week' | 'month' | 'year';
 
 type SalesChart = {
     mode: SalesReportMode;
@@ -65,7 +67,16 @@ type DashboardData = {
     count_messages?: number;
     count_out_of_stock?: number;
     count_low_stock?: number;
+    count_low_stock_items?: number;
     count_pending_orders?: number;
+    count_failed_orders?: number;
+    count_needs_attention_orders?: number;
+    today_revenue?: number;
+    yesterday_revenue?: number;
+    today_revenue_trend?: number;
+    today_orders?: number;
+    yesterday_orders?: number;
+    today_orders_trend?: number;
     gross_sales?: number;
     net_sales?: number;
     cost_of_sales?: number;
@@ -135,10 +146,21 @@ const selectedYear = computed(() =>
 );
 
 const selectedReport = computed<SalesReportMode>(() => {
-    const mode = props.report ?? props.dashboard.sales_chart?.mode ?? 'monthly';
+    const mode = props.report ?? props.dashboard.sales_chart?.mode ?? 'year';
 
-    return mode === 'daily' || mode === 'weekly' ? mode : 'monthly';
+    return mode === 'today' ||
+        mode === 'week' ||
+        mode === 'month' ||
+        mode === 'year'
+        ? mode
+        : 'year';
 });
+
+const quickReports: { value: SalesReportMode; label: string }[] = [
+    { value: 'today', label: 'Today' },
+    { value: 'week', label: 'This Week' },
+    { value: 'month', label: 'This Month' },
+];
 
 const availableYears = computed<number[]>(() => {
     const years = props.dashboard.available_years ?? [];
@@ -165,7 +187,7 @@ const salesChart = computed<SalesChart>(() => {
     );
 
     return {
-        mode: 'monthly',
+        mode: 'year',
         year: selectedYear.value,
         labels: monthLabels,
         values,
@@ -187,15 +209,68 @@ const maxSale = computed(() =>
 );
 
 const reportTitle = computed(() => {
-    if (salesChart.value.mode === 'daily') {
-        return 'Daily sales (last 14 days)';
+    if (salesChart.value.mode === 'today') {
+        return 'Sales today (hourly)';
     }
 
-    if (salesChart.value.mode === 'weekly') {
-        return 'Weekly sales (last 12 weeks)';
+    if (salesChart.value.mode === 'week') {
+        return 'Sales this week';
+    }
+
+    if (salesChart.value.mode === 'month') {
+        return 'Sales this month';
     }
 
     return `Monthly sales (${salesChart.value.year})`;
+});
+
+const locationColors = [
+    '#3b82f6',
+    '#6366f1',
+    '#10b981',
+    '#f59e0b',
+    '#ef4444',
+    '#8b5cf6',
+    '#ec4899',
+    '#14b8a6',
+];
+
+const locationChart = computed(() => {
+    const labels = data.value.locations_labels ?? [];
+    const orders = data.value.locations_orders ?? [];
+    const total = orders.reduce((sum, value) => sum + Number(value ?? 0), 0);
+
+    return {
+        total,
+        locations: labels.map((label, index) => {
+            const value = Number(orders[index] ?? 0);
+
+            return {
+                label,
+                value,
+                color: locationColors[index % locationColors.length],
+                percent: total > 0 ? (value / total) * 100 : 0,
+            };
+        }),
+    };
+});
+
+const locationDonutStyle = computed(() => {
+    const { locations, total } = locationChart.value;
+
+    if (total <= 0) {
+        return { background: 'conic-gradient(#e5e7eb 0% 100%)' };
+    }
+
+    let cursor = 0;
+    const stops = locations.map((location) => {
+        const start = cursor;
+        cursor += (location.value / total) * 100;
+
+        return `${location.color} ${start}% ${cursor}%`;
+    });
+
+    return { background: `conic-gradient(${stops.join(', ')})` };
 });
 
 const periodLabels: Record<string, string> = {
@@ -214,16 +289,19 @@ const changePeriod = (event: Event) => {
     );
 };
 
-const reloadAdminReport = (overrides: { report?: string; year?: number }) => {
+const reloadAdminReport = (overrides: {
+    report?: SalesReportMode;
+    year?: number;
+}) => {
     const report = overrides.report ?? selectedReport.value;
     const year = overrides.year ?? selectedYear.value;
     const params: Record<string, string | number | undefined> = {};
 
-    if (report !== 'monthly') {
+    if (report !== 'year') {
         params.report = report;
     }
 
-    if (year !== currentYear) {
+    if (report === 'year' && year !== currentYear) {
         params.year = year;
     }
 
@@ -233,14 +311,20 @@ const reloadAdminReport = (overrides: { report?: string; year?: number }) => {
     });
 };
 
-const changeReport = (event: Event) => {
+const selectReport = (report: SalesReportMode) => {
+    if (report === selectedReport.value) {
+        return;
+    }
+
     reloadAdminReport({
-        report: (event.target as HTMLSelectElement).value,
+        report,
+        year: report === 'year' ? selectedYear.value : undefined,
     });
 };
 
 const changeYear = (event: Event) => {
     reloadAdminReport({
+        report: 'year',
         year: Number((event.target as HTMLSelectElement).value),
     });
 };
@@ -252,6 +336,13 @@ const trendText = (value: number | undefined): string => {
 
 const trendIsUp = (value: number | undefined): boolean =>
     Number(value ?? 0) >= 0;
+
+const profitMargin = computed(() => {
+    const netSales = Number(data.value.net_sales ?? 0);
+    const grossProfit = Number(data.value.gross_profit ?? 0);
+
+    return netSales > 0 ? (grossProfit / netSales) * 100 : 0;
+});
 
 const orderStatusVariant = (status: string) => {
     if (status === 'paid' || status === 'completed') {
@@ -277,9 +368,7 @@ const customerOrderStatus = (order: Order): string =>
             <div>
                 <h1 class="text-2xl font-bold">Dashboard</h1>
                 <p class="text-muted-foreground text-sm">
-                    <template v-if="isAdmin">
-                        Store performance overview
-                    </template>
+                    <template v-if="isAdmin"> Today at a glance </template>
                     <template v-else-if="isCashier">
                         Sales overview for
                         {{ periodLabels[period ?? 'today'] ?? 'today' }}
@@ -318,25 +407,25 @@ const customerOrderStatus = (order: Order): string =>
                     <CardContent class="p-5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-muted-foreground text-sm">
-                                Gross sales
+                                Today's Revenue
                             </p>
-                            <Badge
-                                :variant="
-                                    trendIsUp(data.gross_sales_trend)
-                                        ? 'default'
-                                        : 'destructive'
-                                "
-                            >
-                                <ArrowUpRight
-                                    v-if="trendIsUp(data.gross_sales_trend)"
-                                    class="mr-1 h-3 w-3"
-                                />
-                                <ArrowDownRight v-else class="mr-1 h-3 w-3" />
-                                {{ trendText(data.gross_sales_trend) }}
-                            </Badge>
+                            <Wallet class="text-muted-foreground h-4 w-4" />
                         </div>
                         <p class="mt-2 text-2xl font-bold">
-                            {{ formatKes(data.gross_sales) }}
+                            {{ formatKes(data.today_revenue) }}
+                        </p>
+                        <p class="text-muted-foreground mt-1 text-xs">
+                            <span
+                                :class="
+                                    trendIsUp(data.today_revenue_trend)
+                                        ? 'text-green-600'
+                                        : 'text-destructive'
+                                "
+                                class="font-medium"
+                            >
+                                {{ trendText(data.today_revenue_trend) }}
+                            </span>
+                            vs yesterday
                         </p>
                     </CardContent>
                 </Card>
@@ -344,164 +433,72 @@ const customerOrderStatus = (order: Order): string =>
                     <CardContent class="p-5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-muted-foreground text-sm">
-                                Net sales
+                                Today's Orders
                             </p>
-                            <Badge
-                                :variant="
-                                    trendIsUp(data.net_sales_trend)
-                                        ? 'default'
-                                        : 'destructive'
-                                "
-                            >
-                                {{ trendText(data.net_sales_trend) }}
-                            </Badge>
-                        </div>
-                        <p class="mt-2 text-2xl font-bold">
-                            {{ formatKes(data.net_sales) }}
-                        </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent class="p-5">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="text-muted-foreground text-sm">
-                                Cost of sales
-                            </p>
-                            <Ruler class="text-muted-foreground h-4 w-4" />
-                        </div>
-                        <p class="mt-2 text-2xl font-bold">
-                            {{ formatKes(data.cost_of_sales) }}
-                        </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent class="p-5">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="text-muted-foreground text-sm">
-                                Gross profit
-                            </p>
-                            <Badge
-                                :variant="
-                                    trendIsUp(data.gross_profit_trend)
-                                        ? 'default'
-                                        : 'destructive'
-                                "
-                            >
-                                {{ trendText(data.gross_profit_trend) }}
-                            </Badge>
-                        </div>
-                        <p class="mt-2 text-2xl font-bold">
-                            {{ formatKes(data.gross_profit) }}
-                        </p>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Card>
-                    <CardContent class="p-5">
-                        <div class="flex items-center justify-between">
-                            <p class="text-muted-foreground text-sm">Orders</p>
                             <ShoppingCart
                                 class="text-muted-foreground h-4 w-4"
                             />
                         </div>
                         <p class="mt-2 text-2xl font-bold">
-                            {{ formatNumber(data.count_orders) }}
+                            {{ formatNumber(data.today_orders) }}
                         </p>
                         <p class="text-muted-foreground mt-1 text-xs">
                             <span
                                 :class="
-                                    trendIsUp(data.order_trend)
+                                    trendIsUp(data.today_orders_trend)
                                         ? 'text-green-600'
                                         : 'text-destructive'
                                 "
+                                class="font-medium"
                             >
-                                {{ trendText(data.order_trend) }}
+                                {{ trendText(data.today_orders_trend) }}
                             </span>
-                            vs last year
-                            <template
-                                v-if="(data.count_pending_orders ?? 0) > 0"
-                            >
-                                &middot;
-                                <span class="text-amber-600">
-                                    {{ data.count_pending_orders }} awaiting
-                                    payment
-                                </span>
-                            </template>
+                            vs yesterday
                         </p>
                     </CardContent>
                 </Card>
                 <Card>
                     <CardContent class="p-5">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <p class="text-muted-foreground text-sm">
-                                Products
+                                Needs Attention
+                            </p>
+                            <TriangleAlert class="h-4 w-4 text-amber-500" />
+                        </div>
+                        <p
+                            class="mt-2 text-2xl font-bold"
+                            :class="
+                                (data.count_needs_attention_orders ?? 0) > 0
+                                    ? 'text-amber-600'
+                                    : ''
+                            "
+                        >
+                            {{
+                                formatNumber(data.count_needs_attention_orders)
+                            }}
+                        </p>
+                        <p class="text-muted-foreground mt-1 text-xs">
+                            {{ formatNumber(data.count_pending_orders) }}
+                            pending &middot;
+                            {{ formatNumber(data.count_failed_orders) }} failed
+                            today
+                        </p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent class="p-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-muted-foreground text-sm">
+                                Low Stock Items
                             </p>
                             <Package class="text-muted-foreground h-4 w-4" />
                         </div>
                         <p class="mt-2 text-2xl font-bold">
-                            {{ formatNumber(data.count_products) }}
+                            {{ formatNumber(data.count_low_stock_items) }}
                         </p>
                         <p class="text-muted-foreground mt-1 text-xs">
-                            {{ data.count_product_categories ?? 0 }}
-                            categories
-                            <template
-                                v-if="
-                                    (data.count_out_of_stock ?? 0) > 0 ||
-                                    (data.count_low_stock ?? 0) > 0
-                                "
-                            >
-                                &middot;
-                                <span class="text-destructive font-medium">
-                                    {{ data.count_out_of_stock ?? 0 }} out of
-                                    stock
-                                </span>
-                                <template
-                                    v-if="(data.count_low_stock ?? 0) > 0"
-                                >
-                                    &middot; {{ data.count_low_stock }} low
-                                </template>
-                            </template>
+                            At or below threshold
                         </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent class="p-5">
-                        <div class="flex items-center justify-between">
-                            <p class="text-muted-foreground text-sm">
-                                Customers &amp; staff
-                            </p>
-                            <Users class="text-muted-foreground h-4 w-4" />
-                        </div>
-                        <p class="mt-2 text-2xl font-bold">
-                            {{ formatNumber(data.count_users) }}
-                        </p>
-                        <p class="text-muted-foreground mt-1 text-xs">
-                            {{ data.count_admins ?? 0 }} admins &middot;
-                            {{ data.count_super_admins ?? 0 }} super admins
-                        </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent class="p-5">
-                        <div class="flex items-center justify-between">
-                            <p class="text-muted-foreground text-sm">
-                                Contact messages
-                            </p>
-                            <MessageSquare
-                                class="text-muted-foreground h-4 w-4"
-                            />
-                        </div>
-                        <p class="mt-2 text-2xl font-bold">
-                            {{ formatNumber(data.count_messages) }}
-                        </p>
-                        <Link
-                            href="/contact-messages"
-                            class="text-primary mt-1 inline-block text-xs underline"
-                        >
-                            View messages
-                        </Link>
                     </CardContent>
                 </Card>
             </div>
@@ -509,28 +506,47 @@ const customerOrderStatus = (order: Order): string =>
             <div class="grid gap-6 lg:grid-cols-3">
                 <Card class="lg:col-span-2">
                     <CardHeader
-                        class="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0"
+                        class="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0"
                     >
-                        <CardTitle class="flex items-center gap-2">
-                            <TrendingUp class="h-5 w-5" />
-                            {{ reportTitle }}
-                        </CardTitle>
+                        <div>
+                            <CardTitle class="flex items-center gap-2">
+                                <TrendingUp class="h-5 w-5" />
+                                Performance
+                            </CardTitle>
+                            <p class="text-muted-foreground mt-1 text-xs">
+                                {{ reportTitle }}
+                            </p>
+                        </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <select
-                                :value="selectedReport"
-                                class="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
-                                aria-label="Sales report period"
-                                @change="changeReport"
+                            <div
+                                class="bg-muted inline-flex rounded-md p-1"
+                                role="group"
+                                aria-label="Performance period"
                             >
-                                <option value="monthly">Monthly</option>
-                                <option value="weekly">Weekly</option>
-                                <option value="daily">Daily</option>
-                            </select>
+                                <button
+                                    v-for="option in quickReports"
+                                    :key="option.value"
+                                    type="button"
+                                    class="rounded px-3 py-1.5 text-sm font-medium transition-colors"
+                                    :class="
+                                        selectedReport === option.value
+                                            ? 'bg-background text-foreground shadow-sm'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    "
+                                    @click="selectReport(option.value)"
+                                >
+                                    {{ option.label }}
+                                </button>
+                            </div>
                             <select
-                                v-if="selectedReport === 'monthly'"
                                 :value="String(selectedYear)"
                                 class="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
-                                aria-label="Sales report year"
+                                :class="
+                                    selectedReport === 'year'
+                                        ? 'border-primary font-semibold'
+                                        : ''
+                                "
+                                aria-label="Performance year"
                                 @change="changeYear"
                             >
                                 <option
@@ -585,8 +601,8 @@ const customerOrderStatus = (order: Order): string =>
                                 :aria-label="`${reportTitle} chart`"
                             >
                                 <div
-                                    v-for="month in salesData"
-                                    :key="month.label"
+                                    v-for="bucket in salesData"
+                                    :key="bucket.label"
                                     class="flex h-full flex-1 flex-col items-center justify-end gap-1"
                                 >
                                     <span
@@ -598,8 +614,8 @@ const customerOrderStatus = (order: Order): string =>
                                         "
                                     >
                                         {{
-                                            month.value > 0
-                                                ? formatKes(month.value)
+                                            bucket.value > 0
+                                                ? formatKes(bucket.value)
                                                 : ''
                                         }}
                                     </span>
@@ -607,11 +623,11 @@ const customerOrderStatus = (order: Order): string =>
                                         class="bg-primary/80 w-full rounded-t transition-all"
                                         :style="{
                                             height: `${Math.max(
-                                                (month.value / maxSale) * 100,
-                                                month.value > 0 ? 4 : 0,
+                                                (bucket.value / maxSale) * 100,
+                                                bucket.value > 0 ? 4 : 0,
                                             )}%`,
                                         }"
-                                        :title="`${month.label}: ${formatKes(month.value)}`"
+                                        :title="`${bucket.label}: ${formatKes(bucket.value)}`"
                                     />
                                     <span
                                         class="text-muted-foreground text-xs"
@@ -621,7 +637,7 @@ const customerOrderStatus = (order: Order): string =>
                                                 : ''
                                         "
                                     >
-                                        {{ month.label }}
+                                        {{ bucket.label }}
                                     </span>
                                 </div>
                             </div>
@@ -629,6 +645,77 @@ const customerOrderStatus = (order: Order): string =>
                     </CardContent>
                 </Card>
 
+                <Card>
+                    <CardHeader>
+                        <CardTitle class="flex items-center gap-2">
+                            <MapPin class="h-5 w-5" />
+                            Orders by location
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div
+                            v-if="locationChart.total > 0"
+                            class="flex flex-col items-center gap-5 sm:flex-row"
+                        >
+                            <div
+                                class="relative h-40 w-40 shrink-0 rounded-full"
+                                :style="locationDonutStyle"
+                            >
+                                <div
+                                    class="bg-card absolute inset-[22%] flex flex-col items-center justify-center rounded-full"
+                                >
+                                    <span class="text-lg font-bold">
+                                        {{ formatNumber(locationChart.total) }}
+                                    </span>
+                                    <span
+                                        class="text-muted-foreground text-[10px] tracking-wide uppercase"
+                                    >
+                                        orders
+                                    </span>
+                                </div>
+                            </div>
+                            <ul
+                                class="max-h-52 w-full min-w-0 flex-1 space-y-2 overflow-y-auto pr-1"
+                            >
+                                <li
+                                    v-for="location in locationChart.locations"
+                                    :key="location.label"
+                                    class="flex items-center justify-between gap-3 text-sm"
+                                >
+                                    <span
+                                        class="flex min-w-0 items-center gap-2"
+                                    >
+                                        <span
+                                            class="h-2.5 w-2.5 shrink-0 rounded-full"
+                                            :style="{
+                                                backgroundColor: location.color,
+                                            }"
+                                        ></span>
+                                        <span class="truncate">
+                                            {{ location.label }}
+                                        </span>
+                                    </span>
+                                    <span
+                                        class="text-muted-foreground shrink-0 text-xs font-medium"
+                                    >
+                                        {{ formatNumber(location.value) }}
+                                        &middot;
+                                        {{ location.percent.toFixed(0) }}%
+                                    </span>
+                                </li>
+                            </ul>
+                        </div>
+                        <p
+                            v-else
+                            class="text-muted-foreground py-10 text-center text-sm"
+                        >
+                            No orders yet.
+                        </p>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <div class="grid gap-6 lg:grid-cols-2">
                 <Card>
                     <CardHeader>
                         <CardTitle>Top products</CardTitle>
@@ -659,10 +746,8 @@ const customerOrderStatus = (order: Order): string =>
                         </p>
                     </CardContent>
                 </Card>
-            </div>
 
-            <div class="grid gap-6 lg:grid-cols-3">
-                <Card class="lg:col-span-2">
+                <Card>
                     <CardHeader
                         class="flex-row items-center justify-between space-y-0"
                     >
@@ -705,74 +790,293 @@ const customerOrderStatus = (order: Order): string =>
                         </p>
                     </CardContent>
                 </Card>
+            </div>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Store content</CardTitle>
-                    </CardHeader>
-                    <CardContent class="space-y-3 text-sm">
-                        <Link
-                            href="/blogs"
-                            class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
-                        >
-                            <span class="flex items-center gap-2">
-                                <BookOpen class="h-4 w-4" />
-                                Blogs
-                            </span>
-                            <span class="font-semibold">
-                                {{ data.count_blogs ?? 0 }}
-                            </span>
-                        </Link>
-                        <Link
-                            href="/blog-categories"
-                            class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
-                        >
-                            <span class="flex items-center gap-2">
-                                <FolderTree class="h-4 w-4" />
-                                Blog categories
-                            </span>
-                            <span class="font-semibold">
-                                {{ data.count_blog_categories ?? 0 }}
-                            </span>
-                        </Link>
-                        <Link
-                            href="/delivery-locations"
-                            class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
-                        >
-                            <span class="flex items-center gap-2">
-                                <MapPin class="h-4 w-4" />
-                                Delivery locations
-                            </span>
-                            <span class="font-semibold">
-                                {{ data.count_delivery_locations ?? 0 }}
-                            </span>
-                        </Link>
-                        <Link
-                            href="/delivery-areas"
-                            class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
-                        >
-                            <span class="flex items-center gap-2">
-                                <Truck class="h-4 w-4" />
-                                Delivery areas
-                            </span>
-                            <span class="font-semibold">
-                                {{ data.count_delivery_areas ?? 0 }}
-                            </span>
-                        </Link>
-                        <Link
-                            href="/product-categories"
-                            class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
-                        >
-                            <span class="flex items-center gap-2">
-                                <Tags class="h-4 w-4" />
-                                Product categories
-                            </span>
-                            <span class="font-semibold">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Store content</CardTitle>
+                </CardHeader>
+                <CardContent
+                    class="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3"
+                >
+                    <Link
+                        href="/blogs"
+                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                    >
+                        <span class="flex items-center gap-2">
+                            <BookOpen class="h-4 w-4" />
+                            Blogs
+                        </span>
+                        <span class="font-semibold">
+                            {{ data.count_blogs ?? 0 }}
+                        </span>
+                    </Link>
+                    <Link
+                        href="/blog-categories"
+                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                    >
+                        <span class="flex items-center gap-2">
+                            <FolderTree class="h-4 w-4" />
+                            Blog categories
+                        </span>
+                        <span class="font-semibold">
+                            {{ data.count_blog_categories ?? 0 }}
+                        </span>
+                    </Link>
+                    <Link
+                        href="/delivery-locations"
+                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                    >
+                        <span class="flex items-center gap-2">
+                            <MapPin class="h-4 w-4" />
+                            Delivery locations
+                        </span>
+                        <span class="font-semibold">
+                            {{ data.count_delivery_locations ?? 0 }}
+                        </span>
+                    </Link>
+                    <Link
+                        href="/delivery-areas"
+                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                    >
+                        <span class="flex items-center gap-2">
+                            <Truck class="h-4 w-4" />
+                            Delivery areas
+                        </span>
+                        <span class="font-semibold">
+                            {{ data.count_delivery_areas ?? 0 }}
+                        </span>
+                    </Link>
+                    <Link
+                        href="/product-categories"
+                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                    >
+                        <span class="flex items-center gap-2">
+                            <Tags class="h-4 w-4" />
+                            Product categories
+                        </span>
+                        <span class="font-semibold">
+                            {{ data.count_product_categories ?? 0 }}
+                        </span>
+                    </Link>
+                </CardContent>
+            </Card>
+
+            <div class="space-y-3">
+                <div>
+                    <h2 class="text-lg font-semibold">Overall performance</h2>
+                    <p class="text-muted-foreground text-sm">
+                        Since you started
+                    </p>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <Card>
+                        <CardContent class="p-5">
+                            <div
+                                class="flex items-center justify-between gap-2"
+                            >
+                                <p class="text-muted-foreground text-sm">
+                                    Gross sales
+                                </p>
+                                <Badge
+                                    :variant="
+                                        trendIsUp(data.gross_sales_trend)
+                                            ? 'default'
+                                            : 'destructive'
+                                    "
+                                >
+                                    <ArrowUpRight
+                                        v-if="trendIsUp(data.gross_sales_trend)"
+                                        class="mr-1 h-3 w-3"
+                                    />
+                                    <ArrowDownRight
+                                        v-else
+                                        class="mr-1 h-3 w-3"
+                                    />
+                                    {{ trendText(data.gross_sales_trend) }}
+                                </Badge>
+                            </div>
+                            <p class="mt-2 text-2xl font-bold">
+                                {{ formatKes(data.gross_sales) }}
+                            </p>
+                            <p class="text-muted-foreground mt-1 text-xs">
+                                All sales at full price
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent class="p-5">
+                            <div
+                                class="flex items-center justify-between gap-2"
+                            >
+                                <p class="text-muted-foreground text-sm">
+                                    Net sales
+                                </p>
+                                <Badge
+                                    :variant="
+                                        trendIsUp(data.net_sales_trend)
+                                            ? 'default'
+                                            : 'destructive'
+                                    "
+                                >
+                                    {{ trendText(data.net_sales_trend) }}
+                                </Badge>
+                            </div>
+                            <p class="mt-2 text-2xl font-bold">
+                                {{ formatKes(data.net_sales) }}
+                            </p>
+                            <p class="text-muted-foreground mt-1 text-xs">
+                                All sales minus discounts
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent class="p-5">
+                            <div
+                                class="flex items-center justify-between gap-2"
+                            >
+                                <p class="text-muted-foreground text-sm">
+                                    Cost of sales
+                                </p>
+                                <Ruler class="text-muted-foreground h-4 w-4" />
+                            </div>
+                            <p class="mt-2 text-2xl font-bold">
+                                {{ formatKes(data.cost_of_sales) }}
+                            </p>
+                            <p class="text-muted-foreground mt-1 text-xs">
+                                Buying cost of items sold
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent class="p-5">
+                            <div
+                                class="flex items-center justify-between gap-2"
+                            >
+                                <p class="text-muted-foreground text-sm">
+                                    Gross profit
+                                </p>
+                                <Badge
+                                    :variant="
+                                        trendIsUp(data.gross_profit_trend)
+                                            ? 'default'
+                                            : 'destructive'
+                                    "
+                                >
+                                    {{ trendText(data.gross_profit_trend) }}
+                                </Badge>
+                            </div>
+                            <p class="mt-2 text-2xl font-bold">
+                                {{ formatKes(data.gross_profit) }}
+                            </p>
+                            <p class="text-muted-foreground mt-1 text-xs">
+                                Net sales minus cost of sales &middot;
+                                {{ profitMargin.toFixed(1) }}% margin
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent class="p-5">
+                            <div class="flex items-center justify-between">
+                                <p class="text-muted-foreground text-sm">
+                                    Orders
+                                </p>
+                                <ShoppingCart
+                                    class="text-muted-foreground h-4 w-4"
+                                />
+                            </div>
+                            <p class="mt-2 text-2xl font-bold">
+                                {{ formatNumber(data.count_orders) }}
+                            </p>
+                            <p class="text-muted-foreground mt-1 text-xs">
+                                <span
+                                    :class="
+                                        trendIsUp(data.order_trend)
+                                            ? 'text-green-600'
+                                            : 'text-destructive'
+                                    "
+                                >
+                                    {{ trendText(data.order_trend) }}
+                                </span>
+                                vs last year
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent class="p-5">
+                            <div class="flex items-center justify-between">
+                                <p class="text-muted-foreground text-sm">
+                                    Products
+                                </p>
+                                <Package
+                                    class="text-muted-foreground h-4 w-4"
+                                />
+                            </div>
+                            <p class="mt-2 text-2xl font-bold">
+                                {{ formatNumber(data.count_products) }}
+                            </p>
+                            <p class="text-muted-foreground mt-1 text-xs">
                                 {{ data.count_product_categories ?? 0 }}
-                            </span>
-                        </Link>
-                    </CardContent>
-                </Card>
+                                categories
+                                <template
+                                    v-if="
+                                        (data.count_out_of_stock ?? 0) > 0 ||
+                                        (data.count_low_stock ?? 0) > 0
+                                    "
+                                >
+                                    &middot;
+                                    <span class="text-destructive font-medium">
+                                        {{ data.count_out_of_stock ?? 0 }} out
+                                        of stock
+                                    </span>
+                                    <template
+                                        v-if="(data.count_low_stock ?? 0) > 0"
+                                    >
+                                        &middot; {{ data.count_low_stock }} low
+                                    </template>
+                                </template>
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent class="p-5">
+                            <div class="flex items-center justify-between">
+                                <p class="text-muted-foreground text-sm">
+                                    Customers &amp; staff
+                                </p>
+                                <Users class="text-muted-foreground h-4 w-4" />
+                            </div>
+                            <p class="mt-2 text-2xl font-bold">
+                                {{ formatNumber(data.count_users) }}
+                            </p>
+                            <p class="text-muted-foreground mt-1 text-xs">
+                                {{ data.count_admins ?? 0 }} admins &middot;
+                                {{ data.count_super_admins ?? 0 }} super admins
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent class="p-5">
+                            <div class="flex items-center justify-between">
+                                <p class="text-muted-foreground text-sm">
+                                    Contact messages
+                                </p>
+                                <MessageSquare
+                                    class="text-muted-foreground h-4 w-4"
+                                />
+                            </div>
+                            <p class="mt-2 text-2xl font-bold">
+                                {{ formatNumber(data.count_messages) }}
+                            </p>
+                            <Link
+                                href="/contact-messages"
+                                class="text-primary mt-1 inline-block text-xs underline"
+                            >
+                                View messages
+                            </Link>
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
         </template>
 

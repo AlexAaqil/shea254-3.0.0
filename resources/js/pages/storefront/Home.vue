@@ -7,49 +7,29 @@ import { useAppConfig } from '@/composables/useAppConfig';
 import { formatKes } from '@/lib/format';
 import type { Order, Product } from '@/types/models';
 
+type HomeCategory = {
+    id: number;
+    title: string;
+    slug: string;
+};
+
 const props = defineProps<{
     featured_products: Product[];
     latest_orders: Order[];
+    categories: HomeCategory[];
+    hero_images: string[];
 }>();
 
 const { brandDescription } = useAppConfig();
 
-const categoryGroups = [
-    [
-        { title: 'Raw Butters', slug: 'raw-butters' },
-        { title: 'Whipped Butters', slug: 'whipped-butters' },
-    ],
-    [
-        { title: 'African Black Soap', slug: 'black-soap' },
-        { title: 'Scrubs', slug: 'scrubs' },
-    ],
-    [
-        { title: 'Essential Oils', slug: 'essential-oils' },
-        { title: 'Carrier Oils', slug: 'carrier-oils' },
-    ],
-    [
-        { title: 'Toners & Serums', slug: 'toners-serums' },
-        { title: 'Cream & Gels', slug: 'creams-gels' },
-    ],
-];
-
-const heroImages = [
-    '/assets/images/shea254-1.jpg',
-    '/assets/images/shea254-2.png',
-    '/assets/images/shea254-3.png',
-    '/assets/images/shea254-4.png',
-    '/assets/images/shea254-5.png',
-    '/assets/images/shea254-6.jpeg',
-    '/assets/images/shea254-7.jpeg',
-    '/assets/images/shea254-8.jpeg',
-];
+const heroImages = computed(() => props.hero_images ?? []);
 
 const currentImage = ref(0);
 let slideshowTimer: number | undefined;
 
 onMounted(() => {
     slideshowTimer = window.setInterval(() => {
-        currentImage.value = (currentImage.value + 1) % heroImages.length;
+        currentImage.value = (currentImage.value + 1) % heroImages.value.length;
     }, 5000);
 });
 
@@ -82,22 +62,17 @@ const featured = computed(() => props.featured_products ?? []);
     <section class="flex min-h-[200px] items-center">
         <div class="mx-auto w-full max-w-7xl px-4 lg:px-8">
             <div
-                class="bg-secondary/50 flex gap-6 overflow-x-auto rounded-2xl px-6 py-6"
+                v-if="categories.length"
+                class="bg-secondary/50 flex flex-wrap justify-center gap-3 rounded-2xl px-6 py-6"
             >
-                <div
-                    v-for="(group, groupIndex) in categoryGroups"
-                    :key="groupIndex"
-                    class="flex shrink-0 flex-col gap-4"
+                <Link
+                    v-for="category in categories"
+                    :key="category.slug"
+                    :href="`/products/categorized/${category.slug}`"
+                    class="border-primary/10 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border bg-white px-6 py-3 text-[0.95rem] font-bold tracking-[0.01em] whitespace-nowrap shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
                 >
-                    <Link
-                        v-for="category in group"
-                        :key="category.slug"
-                        :href="`/products/categorized/${category.slug}`"
-                        class="border-primary/10 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border bg-white px-6 py-3 text-[0.95rem] font-bold tracking-[0.01em] whitespace-nowrap shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
-                    >
-                        {{ category.title }}
-                    </Link>
-                </div>
+                    {{ category.title }}
+                </Link>
             </div>
         </div>
     </section>

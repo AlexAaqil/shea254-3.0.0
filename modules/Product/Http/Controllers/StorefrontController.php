@@ -35,9 +35,34 @@ class StorefrontController extends Controller
             ->take(10)
             ->get();
 
+        $categories = ProductCategory::orderBy('title')
+            ->take(12)
+            ->get(['id', 'title', 'slug']);
+
+        $isChristmasSeason = now()->month === 12 && now()->day >= 25;
+
+        $heroImages = $isChristmasSeason
+            ? [
+                '/assets/images/x-mas1.png',
+                '/assets/images/x-mas2.png',
+                '/assets/images/x-mas3.png',
+            ]
+            : [
+                '/assets/images/shea254-1.jpg',
+                '/assets/images/shea254-2.png',
+                '/assets/images/shea254-3.png',
+                '/assets/images/shea254-4.png',
+                '/assets/images/shea254-5.png',
+                '/assets/images/shea254-6.jpeg',
+                '/assets/images/shea254-7.jpeg',
+                '/assets/images/shea254-8.jpeg',
+            ];
+
         return Inertia::render('storefront/Home', [
             'featured_products' => $featured_products,
             'latest_orders' => $latest_orders,
+            'categories' => $categories,
+            'hero_images' => $heroImages,
         ]);
     }
 

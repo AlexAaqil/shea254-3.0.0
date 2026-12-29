@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -21,6 +22,61 @@ test('home page only exposes paid orders in latest orders', function () {
             ->component('storefront/Home')
             ->has('latest_orders', 1)
             ->where('latest_orders.0.order_number', 'ord_PAID'));
+});
+
+test('home page shows up to twelve categories ordered by title', function () {
+    foreach (range(1, 13) as $index) {
+        makeCategory(sprintf('Category %02d', $index));
+    }
+
+    $this->get(route('home-page'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('storefront/Home')
+            ->has('categories', 12)
+            ->where('categories.0.title', 'Category 01')
+            ->where('categories.11.title', 'Category 12'));
+});
+
+test('home page uses christmas hero images only from december 25 to 31', function () {
+    $regularImages = [
+        '/assets/images/shea254-1.jpg',
+        '/assets/images/shea254-2.png',
+        '/assets/images/shea254-3.png',
+        '/assets/images/shea254-4.png',
+        '/assets/images/shea254-5.png',
+        '/assets/images/shea254-6.jpeg',
+        '/assets/images/shea254-7.jpeg',
+        '/assets/images/shea254-8.jpeg',
+    ];
+    $christmasImages = [
+        '/assets/images/x-mas1.png',
+        '/assets/images/x-mas2.png',
+        '/assets/images/x-mas3.png',
+    ];
+
+    $this->travelTo(Carbon::parse('2026-12-24 23:59:59'));
+    $this->get(route('home-page'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('storefront/Home')
+            ->where('hero_images', $regularImages));
+
+    foreach (['2026-12-25 00:00:00', '2026-12-29 12:00:00', '2026-12-31 23:59:59'] as $date) {
+        $this->travelTo(Carbon::parse($date));
+        $this->get(route('home-page'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('storefront/Home')
+                ->where('hero_images', $christmasImages));
+    }
+
+    $this->travelTo(Carbon::parse('2027-01-01 00:00:00'));
+    $this->get(route('home-page'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('storefront/Home')
+            ->where('hero_images', $regularImages));
 });
 
 test('storefront shop and categorized pages handle missing categories', function () {

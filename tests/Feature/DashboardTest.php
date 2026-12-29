@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Carbon\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Blog\Models\Blog;
 use Modules\Blog\Models\BlogCategory;
@@ -56,7 +57,7 @@ test('admins receive the admin dashboard payload', function () {
             ->component('Dashboard')
             ->where('variant', 'admin')
             ->where('year', now()->year)
-            ->where('report', 'monthly')
+            ->where('report', 'year')
             ->where('dashboard.count_super_admins', 1)
             ->where('dashboard.count_admins', 1)
             ->where('dashboard.count_users', 2)
@@ -74,7 +75,7 @@ test('admins receive the admin dashboard payload', function () {
             ->where('dashboard.gross_profit', 700)
             ->has('dashboard.sales_data', 12)
             ->where('dashboard.sales_data.'.$monthIndex, 2000)
-            ->where('dashboard.sales_chart.mode', 'monthly')
+            ->where('dashboard.sales_chart.mode', 'year')
             ->where('dashboard.sales_chart.year', now()->year)
             ->where('dashboard.sales_chart.total', 2000)
             ->where('dashboard.sales_chart.orders', 1)
@@ -84,7 +85,14 @@ test('admins receive the admin dashboard payload', function () {
             ->where('dashboard.available_years', [now()->year, now()->year - 1])
             ->where('dashboard.count_out_of_stock', 0)
             ->where('dashboard.count_low_stock', 0)
+            ->where('dashboard.count_low_stock_items', 0)
             ->where('dashboard.count_pending_orders', 0)
+            ->where('dashboard.count_failed_orders', 0)
+            ->where('dashboard.count_needs_attention_orders', 0)
+            ->where('dashboard.today_revenue', 2000)
+            ->where('dashboard.today_revenue_trend', 0)
+            ->where('dashboard.today_orders', 1)
+            ->where('dashboard.today_orders_trend', 0)
             ->where('dashboard.locations_labels', [$location->location_name])
             ->where('dashboard.locations_orders', [1])
             ->where('dashboard.top_products.0.name', 'Top Seller')
@@ -135,44 +143,73 @@ test('admin dashboard supports year selection and daily or weekly sales reports'
             ->component('Dashboard')
             ->where('variant', 'admin')
             ->where('year', $previousYear)
-            ->where('report', 'monthly')
+            ->where('report', 'year')
             ->where('dashboard.available_years', [$currentYear, $previousYear])
             ->where('dashboard.sales_data.'.$monthIndex, 1500)
-            ->where('dashboard.sales_chart.mode', 'monthly')
+            ->where('dashboard.sales_chart.mode', 'year')
             ->where('dashboard.sales_chart.year', $previousYear)
             ->where('dashboard.sales_chart.total', 1500)
             ->where('dashboard.sales_chart.orders', 1)
             ->where('dashboard.sales_chart.values.'.$monthIndex, 1500)
             ->where('dashboard.count_out_of_stock', 1)
             ->where('dashboard.count_low_stock', 1)
-            ->where('dashboard.count_pending_orders', 1));
+            ->where('dashboard.count_low_stock_items', 2)
+            ->where('dashboard.count_pending_orders', 1)
+            ->where('dashboard.count_failed_orders', 0)
+            ->where('dashboard.count_needs_attention_orders', 1)
+            ->where('dashboard.today_revenue', 3000)
+            ->where('dashboard.today_orders', 2));
+
+    $currentHour = (int) now()->format('G');
 
     $this->actingAs($admin)
-        ->get(route('dashboard', ['report' => 'daily']))
+        ->get(route('dashboard', ['report' => 'today']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard')
             ->where('variant', 'admin')
             ->where('year', $currentYear)
-            ->where('report', 'daily')
-            ->where('dashboard.sales_chart.mode', 'daily')
-            ->has('dashboard.sales_chart.labels', 14)
-            ->has('dashboard.sales_chart.values', 14)
-            ->where('dashboard.sales_chart.labels.13', now()->format('M j'))
-            ->where('dashboard.sales_chart.values.13', 3700)
+            ->where('report', 'today')
+            ->where('dashboard.sales_chart.mode', 'today')
+            ->has('dashboard.sales_chart.labels', 24)
+            ->has('dashboard.sales_chart.values', 24)
+            ->where('dashboard.sales_chart.labels.0', '12am')
+            ->where('dashboard.sales_chart.values.'.$currentHour, 3700)
             ->where('dashboard.sales_chart.total', 3700)
             ->where('dashboard.sales_chart.orders', 2));
 
+    $currentWeekDay = now()->dayOfWeekIso - 1;
+
     $this->actingAs($admin)
-        ->get(route('dashboard', ['report' => 'weekly']))
+        ->get(route('dashboard', ['report' => 'week']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard')
             ->where('variant', 'admin')
-            ->where('report', 'weekly')
-            ->where('dashboard.sales_chart.mode', 'weekly')
-            ->has('dashboard.sales_chart.labels', 12)
-            ->has('dashboard.sales_chart.values', 12)
+            ->where('report', 'week')
+            ->where('dashboard.sales_chart.mode', 'week')
+            ->has('dashboard.sales_chart.labels', 7)
+            ->has('dashboard.sales_chart.values', 7)
+            ->where('dashboard.sales_chart.labels.0', 'Mon')
+            ->where('dashboard.sales_chart.labels.6', 'Sun')
+            ->where('dashboard.sales_chart.values.'.$currentWeekDay, 3700)
+            ->where('dashboard.sales_chart.total', 3700)
+            ->where('dashboard.sales_chart.orders', 2));
+
+    $currentDay = now()->day;
+
+    $this->actingAs($admin)
+        ->get(route('dashboard', ['report' => 'month']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Dashboard')
+            ->where('variant', 'admin')
+            ->where('report', 'month')
+            ->where('dashboard.sales_chart.mode', 'month')
+            ->has('dashboard.sales_chart.labels', now()->daysInMonth)
+            ->has('dashboard.sales_chart.values', now()->daysInMonth)
+            ->where('dashboard.sales_chart.labels.'.($currentDay - 1), (string) $currentDay)
+            ->where('dashboard.sales_chart.values.'.($currentDay - 1), 3700)
             ->where('dashboard.sales_chart.total', 3700)
             ->where('dashboard.sales_chart.orders', 2));
 
@@ -182,7 +219,36 @@ test('admin dashboard supports year selection and daily or weekly sales reports'
         ->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard')
             ->where('year', $currentYear)
-            ->where('report', 'monthly'));
+            ->where('report', 'year'));
+});
+
+test('admin dashboard compares today with yesterday and surfaces orders needing attention', function () {
+    $this->travelTo(Carbon::parse('2026-12-29 10:00:00'));
+    $admin = adminUser();
+
+    makeOrder(['total_amount' => 3000, 'status' => 'paid', 'created_at' => now()]);
+    makeOrder(['total_amount' => 1000, 'status' => 'paid', 'created_at' => now()->subHour()]);
+    makeOrder(['total_amount' => 500, 'status' => 'pending', 'created_at' => now()]);
+    makeOrder(['total_amount' => 400, 'status' => 'failed', 'created_at' => now()]);
+
+    makeOrder(['total_amount' => 2000, 'status' => 'paid', 'created_at' => now()->subDay()]);
+    makeOrder(['total_amount' => 200, 'status' => 'payment_pending', 'created_at' => now()->subDay()]);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Dashboard')
+            ->where('variant', 'admin')
+            ->where('dashboard.today_revenue', 4000)
+            ->where('dashboard.yesterday_revenue', 2000)
+            ->where('dashboard.today_revenue_trend', 100)
+            ->where('dashboard.today_orders', 4)
+            ->where('dashboard.yesterday_orders', 2)
+            ->where('dashboard.today_orders_trend', 100)
+            ->where('dashboard.count_pending_orders', 1)
+            ->where('dashboard.count_failed_orders', 1)
+            ->where('dashboard.count_needs_attention_orders', 2));
 });
 
 test('cashiers receive the cashier dashboard with period metrics', function () {
