@@ -6,7 +6,7 @@ import CartPlusIcon from '@/components/custom/CartPlusIcon.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCartQuantities } from '@/composables/useCartQuantities';
-import { formatKes, productPrice } from '@/lib/format';
+import { formatKes, formatNumber, productPrice } from '@/lib/format';
 import type { Product } from '@/types/models';
 
 const props = defineProps<{
@@ -26,7 +26,8 @@ const quantityInCart = computed(() =>
 const price = computed(() => productPrice(props.product));
 const originalPrice = computed(() => Number(props.product.selling_price ?? 0));
 const hasDiscount = computed(() => price.value < originalPrice.value);
-const inStock = computed(() => Number(props.product.stock_count ?? 0) > 0);
+const stockCount = computed(() => Number(props.product.stock_count ?? 0));
+const inStock = computed(() => stockCount.value > 0);
 const rating = computed(() => Number(props.product.average_rating ?? 0));
 
 const addToCart = () => {
@@ -77,12 +78,27 @@ const addToCart = () => {
 
         <div class="flex flex-1 flex-col gap-2 p-4">
             <div class="flex items-center justify-between gap-2">
-                <span class="text-muted-foreground truncate text-xs">
-                    {{ product.category_title || 'Uncategorized' }}
-                </span>
+                <div class="flex min-w-0 items-center gap-1.5">
+                    <span class="text-muted-foreground truncate text-xs">
+                        {{ product.category_title || 'Uncategorized' }}
+                    </span>
+                    <span class="text-muted-foreground/60 shrink-0 text-xs">
+                        &middot;
+                    </span>
+                    <span
+                        class="shrink-0 text-xs font-medium"
+                        :class="inStock ? 'text-green-600' : 'text-destructive'"
+                    >
+                        {{
+                            inStock
+                                ? `${formatNumber(stockCount)} in stock`
+                                : 'Out of stock'
+                        }}
+                    </span>
+                </div>
                 <span
                     v-if="rating > 0"
-                    class="text-muted-foreground flex items-center gap-1 text-xs"
+                    class="text-muted-foreground flex shrink-0 items-center gap-1 text-xs"
                 >
                     <Star class="h-3 w-3 fill-amber-400 text-amber-400" />
                     {{ rating.toFixed(1) }}

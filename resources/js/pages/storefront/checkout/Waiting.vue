@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { CheckCircle2, Clock, RefreshCw, XCircle } from '@lucide/vue';
+import { CheckCircle2, LoaderCircle, RefreshCw, XCircle } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -133,7 +133,7 @@ onBeforeUnmount(stopPolling);
                     v-else
                     class="bg-primary/10 text-primary mx-auto flex h-16 w-16 items-center justify-center rounded-full"
                 >
-                    <Clock class="h-9 w-9" />
+                    <LoaderCircle class="h-9 w-9 animate-spin" />
                 </div>
 
                 <div class="space-y-2">
@@ -216,6 +216,9 @@ onBeforeUnmount(stopPolling);
                             Retry payment
                         </Button>
                         <Button variant="outline" as-child>
+                            <Link href="/shop">Continue shopping</Link>
+                        </Button>
+                        <Button variant="outline" as-child>
                             <Link href="/cart">Back to cart</Link>
                         </Button>
                     </template>
@@ -230,6 +233,9 @@ onBeforeUnmount(stopPolling);
                                 :class="{ 'animate-spin': checking }"
                             />
                             Check now
+                        </Button>
+                        <Button variant="outline" as-child>
+                            <Link href="/shop">Continue shopping</Link>
                         </Button>
                     </template>
                 </div>
