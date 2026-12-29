@@ -9,33 +9,50 @@ const year = new Date().getFullYear();
 </script>
 
 <template>
-    <footer class="bg-muted/30 border-border mt-auto border-t">
+    <footer class="mt-auto bg-[#1a237e] text-white">
         <div
             class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:px-8"
         >
             <div class="space-y-3">
                 <p class="text-lg font-bold">{{ brandName }}</p>
-                <p class="text-muted-foreground text-sm">
+                <p class="text-sm text-white/80">
                     {{ brandDescription }}
                 </p>
-                <div class="text-muted-foreground space-y-1 text-sm">
-                    <p class="flex items-center gap-2">
-                        <MapPin class="h-4 w-4 shrink-0" />
-                        {{ location.address || location.city }}
+                <div class="space-y-1 text-sm text-white/80">
+                    <p class="flex items-start gap-2">
+                        <MapPin class="mt-0.5 h-4 w-4 shrink-0" />
+                        <span
+                            class="leading-relaxed"
+                            v-html="location.address || location.city"
+                        ></span>
                     </p>
                 </div>
             </div>
 
             <div>
                 <p class="mb-3 font-semibold">Quick Links</p>
-                <div class="text-muted-foreground grid gap-2 text-sm">
-                    <Link href="/" class="hover:text-foreground">Home</Link>
-                    <Link href="/shop" class="hover:text-foreground">Shop</Link>
-                    <Link href="/blog" class="hover:text-foreground">Blog</Link>
-                    <Link href="/about" class="hover:text-foreground"
+                <div class="grid gap-2 text-sm text-white/80">
+                    <Link href="/" class="transition-colors hover:text-white"
+                        >Home</Link
+                    >
+                    <Link
+                        href="/shop"
+                        class="transition-colors hover:text-white"
+                        >Shop</Link
+                    >
+                    <Link
+                        href="/blog"
+                        class="transition-colors hover:text-white"
+                        >Blog</Link
+                    >
+                    <Link
+                        href="/about"
+                        class="transition-colors hover:text-white"
                         >About</Link
                     >
-                    <Link href="/contact" class="hover:text-foreground"
+                    <Link
+                        href="/contact"
+                        class="transition-colors hover:text-white"
                         >Contact</Link
                     >
                 </div>
@@ -43,15 +60,25 @@ const year = new Date().getFullYear();
 
             <div>
                 <p class="mb-3 font-semibold">Your Account</p>
-                <div class="text-muted-foreground grid gap-2 text-sm">
-                    <Link href="/cart" class="hover:text-foreground">Cart</Link>
-                    <Link href="/users-orders" class="hover:text-foreground"
+                <div class="grid gap-2 text-sm text-white/80">
+                    <Link
+                        href="/cart"
+                        class="transition-colors hover:text-white"
+                        >Cart</Link
+                    >
+                    <Link
+                        href="/users-orders"
+                        class="transition-colors hover:text-white"
                         >My Orders</Link
                     >
-                    <Link href="/users-reviews" class="hover:text-foreground"
+                    <Link
+                        href="/users-reviews"
+                        class="transition-colors hover:text-white"
                         >My Reviews</Link
                     >
-                    <Link href="/dashboard" class="hover:text-foreground"
+                    <Link
+                        href="/dashboard"
+                        class="transition-colors hover:text-white"
                         >Dashboard</Link
                     >
                 </div>
@@ -59,12 +86,12 @@ const year = new Date().getFullYear();
 
             <div>
                 <p class="mb-3 font-semibold">Connect With Us</p>
-                <div class="text-muted-foreground space-y-3 text-sm">
+                <div class="space-y-3 text-sm text-white/80">
                     <p class="flex items-center gap-2">
                         <PhoneCall class="h-4 w-4" />
                         <a
                             :href="`tel:${phone}`"
-                            class="hover:text-foreground"
+                            class="transition-colors hover:text-white"
                             >{{ phone }}</a
                         >
                     </p>
@@ -72,7 +99,7 @@ const year = new Date().getFullYear();
                         <Mail class="h-4 w-4" />
                         <a
                             :href="`mailto:${email}`"
-                            class="hover:text-foreground"
+                            class="transition-colors hover:text-white"
                             >{{ email }}</a
                         >
                     </p>
@@ -81,39 +108,39 @@ const year = new Date().getFullYear();
                             :href="socials.whatsapp_url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="hover:opacity-80"
+                            class="transition-opacity hover:opacity-80"
                             aria-label="WhatsApp"
                         >
                             <img
                                 src="/assets/images/whatsapp.png"
                                 alt="WhatsApp"
-                                class="h-7 w-7"
+                                class="h-7 w-7 brightness-0 invert"
                             />
                         </a>
                         <a
                             :href="socials.tiktok_url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="hover:opacity-80"
+                            class="transition-opacity hover:opacity-80"
                             aria-label="TikTok"
                         >
                             <img
                                 src="/assets/images/tiktok.png"
                                 alt="TikTok"
-                                class="h-7 w-7"
+                                class="h-7 w-7 brightness-0 invert"
                             />
                         </a>
                         <a
                             :href="socials.instagram_url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="hover:opacity-80"
+                            class="transition-opacity hover:opacity-80"
                             aria-label="Instagram"
                         >
                             <img
                                 src="/assets/images/instagram.png"
                                 alt="Instagram"
-                                class="h-7 w-7"
+                                class="h-7 w-7 brightness-0 invert"
                             />
                         </a>
                     </div>
@@ -121,9 +148,9 @@ const year = new Date().getFullYear();
             </div>
         </div>
 
-        <div class="border-border border-t">
+        <div class="border-t border-white/15">
             <div
-                class="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-8"
+                class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-sm text-white/75 sm:flex-row sm:items-center sm:justify-between lg:px-8"
             >
                 <span
                     >&copy; {{ year }} {{ brandName }}. All rights

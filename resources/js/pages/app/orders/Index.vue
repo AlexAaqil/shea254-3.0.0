@@ -52,12 +52,43 @@ const retryPayment = (order: Order) => {
     );
 };
 
-const paymentVariant = (order: Order) => {
-    const status = order.payment?.status;
+const statusBadgeClass = (status?: string | null) => {
+    const normalized = (status ?? '').toLowerCase();
 
-    if (status === 'paid') return 'default';
-    if (status === 'failed') return 'destructive';
-    return 'secondary';
+    if (
+        ['paid', 'success', 'completed', 'processed', 'delivered'].includes(
+            normalized,
+        )
+    ) {
+        return 'border-transparent bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-400';
+    }
+
+    if (
+        [
+            'failed',
+            'cancelled',
+            'canceled',
+            'declined',
+            'rejected',
+            'error',
+        ].includes(normalized)
+    ) {
+        return 'border-transparent bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-400';
+    }
+
+    if (
+        [
+            'pending',
+            'payment_pending',
+            'processing',
+            'awaiting',
+            'unpaid',
+        ].includes(normalized)
+    ) {
+        return 'border-transparent bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400';
+    }
+
+    return 'border-transparent bg-muted text-muted-foreground';
 };
 
 const paymentLabel = (order: Order) => order.payment?.status ?? 'unpaid';
@@ -156,12 +187,6 @@ const paymentLabel = (order: Order) => order.payment?.status ?? 'unpaid';
                     <TableRow v-for="order in orders.data" :key="order.id">
                         <TableCell class="font-medium">
                             {{ order.order_number }}
-                            <span
-                                v-if="order.payment_method"
-                                class="text-muted-foreground block text-xs uppercase"
-                            >
-                                {{ order.payment_method }}
-                            </span>
                         </TableCell>
                         <TableCell>
                             <p>{{ order.order_delivery?.full_name || '-' }}</p>
@@ -173,17 +198,30 @@ const paymentLabel = (order: Order) => order.payment?.status ?? 'unpaid';
                             {{ formatKes(order.total_amount) }}
                         </TableCell>
                         <TableCell>
-                            <Badge :variant="paymentVariant(order)">
-                                {{ paymentLabel(order) }}
-                            </Badge>
+                            <div class="flex flex-col items-start gap-1">
+                                <Badge
+                                    variant="outline"
+                                    :class="
+                                        statusBadgeClass(order.payment?.status)
+                                    "
+                                >
+                                    {{ paymentLabel(order) }}
+                                </Badge>
+                                <span
+                                    v-if="order.payment_method"
+                                    class="text-muted-foreground text-xs uppercase"
+                                >
+                                    {{ order.payment_method }}
+                                </span>
+                            </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell class="max-w-[220px]">
                             <Badge
-                                :variant="
-                                    order.order_delivery?.delivery_status ===
-                                    'processed'
-                                        ? 'default'
-                                        : 'secondary'
+                                variant="outline"
+                                :class="
+                                    statusBadgeClass(
+                                        order.order_delivery?.delivery_status,
+                                    )
                                 "
                             >
                                 {{
@@ -193,7 +231,8 @@ const paymentLabel = (order: Order) => order.payment?.status ?? 'unpaid';
                             </Badge>
                             <p
                                 v-if="order.order_delivery"
-                                class="text-muted-foreground mt-1 text-xs"
+                                class="text-muted-foreground mt-1 truncate text-xs"
+                                :title="`${order.order_delivery.location} / ${order.order_delivery.area}`"
                             >
                                 {{ order.order_delivery.location }} /
                                 {{ order.order_delivery.area }}

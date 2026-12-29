@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ProductCard from '@/components/custom/ProductCard.vue';
+import { Card, CardContent } from '@/components/ui/card';
 import { useAppConfig } from '@/composables/useAppConfig';
 import { formatKes } from '@/lib/format';
 import type { Order, Product } from '@/types/models';
@@ -59,24 +60,6 @@ onBeforeUnmount(() => {
 });
 
 const featured = computed(() => props.featured_products ?? []);
-
-const blurredPhone = (phone?: string | null): string => {
-    if (!phone) {
-        return '';
-    }
-
-    let normalized = phone.replace(/[+\s]/g, '').trim();
-
-    if (/^254\d{9}$/.test(normalized)) {
-        normalized = `0${normalized.slice(3)}`;
-    }
-
-    if (!/^0\d{9}$/.test(normalized)) {
-        return normalized;
-    }
-
-    return `${normalized.slice(0, 4)} *** *${normalized.slice(-2)}`;
-};
 </script>
 
 <template>
@@ -236,44 +219,46 @@ const blurredPhone = (phone?: string | null): string => {
                 </h2>
             </div>
 
-            <div v-if="latest_orders.length" class="space-y-1">
-                <div
+            <div
+                v-if="latest_orders.length"
+                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
+                <Card
                     v-for="order in latest_orders"
                     :key="order.id"
-                    class="flex items-center justify-between border-b border-gray-100 py-3 last:border-0"
+                    class="bg-card/70"
                 >
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-gray-900">
-                            #{{ order.order_number }}
-                        </p>
-                        <p class="mt-1 text-xs text-gray-500">
-                            {{
-                                order.order_delivery?.full_name ||
-                                'A happy customer'
-                            }}
-                            <template v-if="order.order_delivery?.phone_number">
-                                &middot;
+                    <CardContent
+                        class="flex items-center justify-between gap-3 p-4"
+                    >
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-medium">
                                 {{
-                                    blurredPhone(
-                                        order.order_delivery.phone_number,
-                                    )
+                                    order.order_delivery?.full_name ||
+                                    'A happy customer'
                                 }}
-                            </template>
-                        </p>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <span
-                            class="rounded bg-green-100 px-2 py-1 text-sm font-semibold text-green-800"
-                        >
-                            {{ order.payment?.status || order.status }}
-                        </span>
-                        <span class="text-sm font-semibold text-gray-700">
-                            {{ formatKes(order.total_amount) }}
-                        </span>
-                    </div>
-                </div>
+                            </p>
+                            <p class="text-muted-foreground truncate text-xs">
+                                {{
+                                    order.order_items?.[0]?.title ||
+                                    `Order ${order.order_number}`
+                                }}
+                            </p>
+                        </div>
+                        <div class="flex shrink-0 flex-col items-end gap-1">
+                            <span class="text-sm font-semibold">
+                                {{ formatKes(order.total_amount) }}
+                            </span>
+                            <span
+                                class="rounded bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800"
+                            >
+                                {{ order.payment?.status || order.status }}
+                            </span>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
-            <p v-else class="py-4 text-center text-sm text-gray-500">
+            <p v-else class="text-muted-foreground py-4 text-center text-sm">
                 No recent orders
             </p>
         </div>
