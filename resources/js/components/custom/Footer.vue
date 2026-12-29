@@ -174,7 +174,7 @@ const year = new Date().getFullYear();
                     >&copy; {{ year }} {{ brandName }}. All rights
                     reserved.</span
                 >
-                <span>Made with care in Kenya.</span>
+                <span>Made with care in Kenya by <a href="https://alsuwa.com">Alsuwa</a>.</span>
             </div>
         </div>
     </footer>
