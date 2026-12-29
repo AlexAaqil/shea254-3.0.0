@@ -194,20 +194,6 @@ const submit = () => {
                                 :message="form.errors.product_measurement"
                             />
                         </div>
-                        <div class="grid gap-2 sm:col-span-2">
-                            <Label for="description">Description</Label>
-                            <RichTextEditor
-                                id="description"
-                                v-model="form.description"
-                                placeholder="Describe ingredients, benefits and usage..."
-                            />
-                            <p class="text-muted-foreground text-xs">
-                                Use the toolbar to format headings, lists, bold
-                                text and links. Existing HTML descriptions are
-                                loaded as-is and stay HTML.
-                            </p>
-                            <InputError :message="form.errors.description" />
-                        </div>
                     </div>
                 </div>
 
@@ -245,7 +231,7 @@ const submit = () => {
                             <InputError :message="form.errors.selling_price" />
                         </div>
                         <div class="grid gap-2">
-                            <Label for="discount_price">Discount price</Label>
+                            <Label for="discount_price">Discount (Price shown during a discount)</Label>
                             <Input
                                 id="discount_price"
                                 v-model="form.discount_price"
@@ -380,6 +366,21 @@ const submit = () => {
                         @remove="handleRemoveServerImage"
                     />
                     <InputError :message="form.errors.images" />
+                </div>
+
+                <div class="grid gap-2 sm:col-span-2">
+                    <Label for="description">Description</Label>
+                    <RichTextEditor
+                        id="description"
+                        v-model="form.description"
+                        placeholder="Describe ingredients, benefits and usage..."
+                    />
+                    <p class="text-muted-foreground text-xs">
+                        Use the toolbar to format headings, lists, bold
+                        text and links. Existing HTML descriptions are
+                        loaded as-is and stay HTML.
+                    </p>
+                    <InputError :message="form.errors.description" />
                 </div>
             </div>
 
