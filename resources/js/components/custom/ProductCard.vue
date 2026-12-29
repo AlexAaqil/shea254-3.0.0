@@ -26,6 +26,13 @@ const quantityInCart = computed(() =>
 const price = computed(() => productPrice(props.product));
 const originalPrice = computed(() => Number(props.product.selling_price ?? 0));
 const hasDiscount = computed(() => price.value < originalPrice.value);
+const discountPercent = computed(() =>
+    hasDiscount.value && originalPrice.value > 0
+        ? Math.round(
+              ((originalPrice.value - price.value) / originalPrice.value) * 100,
+          )
+        : 0,
+);
 const stockCount = computed(() => Number(props.product.stock_count ?? 0));
 const inStock = computed(() => stockCount.value > 0);
 const rating = computed(() => Number(props.product.average_rating ?? 0));
@@ -114,9 +121,17 @@ const addToCart = () => {
 
             <div class="mt-auto flex items-end justify-between gap-2 pt-2">
                 <div>
-                    <p class="text-primary text-xl font-bold">
-                        {{ formatKes(price) }}
-                    </p>
+                    <div class="flex flex-wrap items-baseline gap-x-2">
+                        <p class="text-primary text-xl font-bold">
+                            {{ formatKes(price) }}
+                        </p>
+                        <span
+                            v-if="hasDiscount && discountPercent > 0"
+                            class="text-destructive text-xs font-semibold"
+                        >
+                            {{ discountPercent }}% off
+                        </span>
+                    </div>
                     <p
                         v-if="hasDiscount"
                         class="text-muted-foreground text-sm line-through"
