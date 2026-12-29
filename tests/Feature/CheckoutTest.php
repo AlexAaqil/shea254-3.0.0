@@ -235,7 +235,7 @@ test('checkout stops before creating an order when stock is insufficient', funct
     expect($product->fresh()->stock_count)->toBe(1);
 });
 
-test('failed mpesa initiation keeps the order pending and redirects to the waiting page', function () {
+test('failed mpesa initiation does not create an order and keeps the cart for retry', function () {
     Http::fake([
         '*oauth/v1/generate*' => Http::response(['access_token' => 'test-token'], 200),
         '*stkpush/v1/processrequest*' => Http::response([
@@ -250,14 +250,74 @@ test('failed mpesa initiation keeps the order pending and redirects to the waiti
     $product = makeProduct(['selling_price' => 2000]);
 
     $this->withSession(['cart' => [$product->id => 1]])
+        ->from(route('checkout-page'))
         ->post(route('checkout.store'), checkoutPayload())
-        ->assertRedirect(route('checkout.waiting'));
+        ->assertRedirect(route('checkout-page'))
+        ->assertSessionHas('cart', [$product->id => 1])
+        ->assertSessionMissing('order_number');
+
+    expect(Sale::count())->toBe(0);
+    expect(OrderDelivery::count())->toBe(0);
+    expect(OrderItem::count())->toBe(0);
+    expect(Payment::count())->toBe(0);
+});
+
+test('a failed mpesa payment after initiation leaves the cart cleared so retries reuse the same order', function () {
+    Http::fake([
+        '*oauth/v1/generate*' => Http::response(['access_token' => 'test-token'], 200),
+        '*stkpush/v1/processrequest*' => Http::response([
+            'MerchantRequestID' => 'mr_callback_fail',
+            'CheckoutRequestID' => 'ws_CO_callback_fail',
+            'ResponseCode' => '0',
+            'ResponseDescription' => 'Accepted',
+            'CustomerMessage' => 'Success. Request accepted for processing',
+        ], 200),
+    ]);
+
+    $product = makeProduct(['selling_price' => 2000]);
+
+    $this->withSession(['cart' => [$product->id => 1]])
+        ->post(route('checkout.store'), checkoutPayload())
+        ->assertRedirect(route('checkout.waiting'))
+        ->assertSessionMissing('cart');
 
     $order = Sale::firstOrFail();
-    expect($order->status)->toBe('payment_pending');
-    expect(Payment::count())->toBe(0);
-    expect(session('order_number'))->toBe($order->order_number);
-    expect(session('cart'))->toBe([$product->id => 1]);
+
+    $this->postJson(route('api.daraja.callback'), [
+        'Body' => [
+            'stkCallback' => [
+                'MerchantRequestID' => 'mr_callback_fail',
+                'CheckoutRequestID' => 'ws_CO_callback_fail',
+                'ResultCode' => 1032,
+                'ResultDesc' => 'Request cancelled by user',
+            ],
+        ],
+    ])->assertOk();
+
+    expect($order->fresh()->status)->toBe('failed');
+    expect($order->payment->fresh()->status)->toBe('failed');
+    expect(session('cart'))->toBeNull();
+    expect(Sale::count())->toBe(1);
+
+    Http::fake([
+        '*oauth/v1/generate*' => Http::response(['access_token' => 'test-token'], 200),
+        '*stkpush/v1/processrequest*' => Http::response([
+            'MerchantRequestID' => 'mr_callback_retry',
+            'CheckoutRequestID' => 'ws_CO_callback_retry',
+            'ResponseCode' => '0',
+            'ResponseDescription' => 'Accepted',
+            'CustomerMessage' => 'Success. Request accepted for processing',
+        ], 200),
+    ]);
+
+    $this->withSession(['order_number' => $order->order_number])
+        ->post(route('checkout.retry-stk', ['order' => $order->order_number]))
+        ->assertRedirect(route('checkout.waiting'));
+
+    expect(Sale::count())->toBe(1);
+    expect(Payment::count())->toBe(1);
+    expect($order->fresh()->status)->toBe('payment_pending');
+    expect($order->payment->fresh()->status)->toBe('pending');
 });
 
 test('paystack checkout creates a pending payment and redirects to paystack', function () {

@@ -193,6 +193,21 @@ class SaleController extends Controller
             return redirect()->route('cart-page');
         }
 
+        $daraja = app(DarajaSTKPushController::class);
+        $response = $daraja->initiatePayment(
+            $validated_data['phone_number'],
+            $total_amount,
+            $order_number
+        );
+
+        if (! isset($response->response->ResponseCode) || $response->response->ResponseCode !== '0') {
+            $message = $response->response->CustomerMessage ?? 'Payment initiation failed.';
+
+            flash_toast("{$message}. Payment initiation failed. Please try again.", 'error');
+
+            return redirect()->route('checkout-page');
+        }
+
         $order = $this->createOrder(
             $validated_data,
             $cart_items,
@@ -206,42 +221,25 @@ class SaleController extends Controller
             'mpesa'
         );
 
-        $daraja = app(DarajaSTKPushController::class);
-        $response = $daraja->initiatePayment(
-            $validated_data['phone_number'],
-            $total_amount,
-            $order_number
-        );
-
-        if (isset($response->response->ResponseCode) && $response->response->ResponseCode === '0') {
-            $order->payment()->create([
-                'payment_gateway' => 'mpesa',
-                'merchant_request_id' => $response->response->MerchantRequestID ?? '',
-                'checkout_request_id' => $response->response->CheckoutRequestID ?? '',
-                'transaction_reference' => $order_number,
-                'response_code' => $response->response->ResponseCode ?? '',
-                'response_description' => $response->response->ResponseDescription ?? '',
-                'customer_message' => $response->response->CustomerMessage ?? '',
-                'status' => 'pending',
-                'order_id' => $order->id,
-            ]);
-
-            $order->update(['status' => 'payment_pending']);
-
-            Session::put(['order_number' => $order->order_number, 'order_id' => $order->id]);
-
-            Session::forget(['cart', 'cart_count']);
-
-            flash_toast("{$response->response->CustomerMessage}. Please complete the payment on your phone for {$order->order_number}.", 'success');
-
-            return redirect()->route('checkout.waiting');
-        }
+        $order->payment()->create([
+            'payment_gateway' => 'mpesa',
+            'merchant_request_id' => $response->response->MerchantRequestID ?? '',
+            'checkout_request_id' => $response->response->CheckoutRequestID ?? '',
+            'transaction_reference' => $order_number,
+            'response_code' => $response->response->ResponseCode ?? '',
+            'response_description' => $response->response->ResponseDescription ?? '',
+            'customer_message' => $response->response->CustomerMessage ?? '',
+            'status' => 'pending',
+            'order_id' => $order->id,
+        ]);
 
         $order->update(['status' => 'payment_pending']);
 
-        flash_toast("{$response->response->CustomerMessage}. Payment initiation failed. Please try again.", 'error');
-
         Session::put(['order_number' => $order->order_number, 'order_id' => $order->id]);
+
+        Session::forget(['cart', 'cart_count']);
+
+        flash_toast("{$response->response->CustomerMessage}. Please complete the payment on your phone for {$order->order_number}.", 'success');
 
         return redirect()->route('checkout.waiting');
     }
