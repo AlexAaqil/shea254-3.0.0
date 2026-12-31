@@ -362,7 +362,7 @@ onMounted(() => {
             <h2 class="mb-6 text-2xl font-bold">Related products</h2>
             <div
                 v-if="related_products.length"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+                class="grid gap-4 sm:grid-cols-3 lg:grid-cols-4"
             >
                 <ProductCard
                     v-for="related in related_products"

@@ -87,7 +87,7 @@ const applySearch = () => {
 
         <div
             v-if="products.data.length"
-            class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+            class="grid gap-4 sm:grid-cols-3 lg:grid-cols-4"
         >
             <ProductCard
                 v-for="product in products.data"
