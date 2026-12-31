@@ -207,13 +207,13 @@ const navLinks = [
                 <div v-else class="flex items-center gap-2">
                     <Link
                         href="/login"
-                        class="hover:bg-accent rounded-md px-3 py-1.5 text-sm font-medium"
+                        class="hover:bg-accent rounded-md border border-border px-3 py-1.5 text-sm font-medium"
                     >
                         Login
                     </Link>
                     <Link
                         href="/signup"
-                        class="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1.5 text-sm font-medium"
+                        class="hidden lg:inline-block bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1.5 text-sm font-medium"
                     >
                         Sign up
                     </Link>

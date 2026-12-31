@@ -40,6 +40,15 @@ onBeforeUnmount(() => {
 });
 
 const featured = computed(() => props.featured_products ?? []);
+
+const categoryColumns = computed(() => {
+    const list = props.categories ?? [];
+    const cols: HomeCategory[][] = [];
+    for (let i = 0; i < list.length; i += 2) {
+        cols.push(list.slice(i, i + 2));
+    }
+    return cols;
+});
 </script>
 
 <template>
@@ -59,20 +68,27 @@ const featured = computed(() => props.featured_products ?? []);
     </Head>
 
     <!-- Category strip -->
-    <section class="flex min-h-[200px] items-center">
+    <section class="py-4">
         <div class="mx-auto w-full max-w-7xl px-4 lg:px-8">
             <div
-                v-if="categories.length"
-                class="bg-secondary/50 flex flex-wrap justify-center gap-3 rounded-2xl px-6 py-6"
+                v-if="categoryColumns.length"
+                class="bg-secondary/50 -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 py-4 sm:mx-0 sm:rounded-2xl sm:px-6 sm:py-6"
             >
-                <Link
-                    v-for="category in categories"
-                    :key="category.slug"
-                    :href="`/products/categorized/${category.slug}`"
-                    class="border-primary/10 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border bg-white px-6 py-3 text-[0.95rem] font-bold tracking-[0.01em] whitespace-nowrap shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                <!-- Each column = 2 stacked categories (1 pair), 2 columns fit per mobile screen -->
+                <div
+                    v-for="(pair, colIndex) in categoryColumns"
+                    :key="colIndex"
+                    class="flex w-[calc(50%-0.375rem)] shrink-0 snap-start flex-col gap-3 sm:w-auto sm:shrink"
                 >
-                    {{ category.title }}
-                </Link>
+                    <Link
+                        v-for="category in pair"
+                        :key="category.slug"
+                        :href="`/products/categorized/${category.slug}`"
+                        class="border-primary/10 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border bg-white px-4 py-3 text-center text-[0.9rem] font-bold tracking-[0.01em] whitespace-nowrap shadow-sm transition-all sm:px-6 sm:py-3 sm:text-[0.95rem]"
+                    >
+                        {{ category.title }}
+                    </Link>
+                </div>
             </div>
         </div>
     </section>
@@ -171,7 +187,7 @@ const featured = computed(() => props.featured_products ?? []);
 
             <div
                 v-if="featured.length"
-                class="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4"
+                class="grid gap-6 sm:grid-cols-3 lg:grid-cols-4"
             >
                 <ProductCard
                     v-for="product in featured"
@@ -187,7 +203,7 @@ const featured = computed(() => props.featured_products ?? []);
 
     <!-- Recent orders -->
     <section class="py-8 pb-16">
-        <div class="mx-auto max-w-7xl px-4 lg:px-8">
+        <div class="mx-auto w-full max-w-7xl px-4 lg:px-8">
             <div class="mb-8 flex items-center justify-between gap-4">
                 <h2 class="text-lg font-bold uppercase lg:text-3xl">
                     Recent Orders
@@ -196,17 +212,17 @@ const featured = computed(() => props.featured_products ?? []);
 
             <div
                 v-if="latest_orders.length"
-                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
                 <Card
                     v-for="order in latest_orders"
                     :key="order.id"
-                    class="bg-card/70"
+                    class="bg-card/70 w-full min-w-0 overflow-hidden"
                 >
                     <CardContent
-                        class="flex items-center justify-between gap-3 p-4"
+                        class="flex min-w-0 items-center justify-between gap-3 p-4"
                     >
-                        <div class="min-w-0">
+                        <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-medium">
                                 {{
                                     order.order_delivery?.full_name ||
