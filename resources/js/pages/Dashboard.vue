@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowDownRight,
     ArrowUpRight,
@@ -15,6 +15,7 @@ import {
     TrendingUp,
     TriangleAlert,
     Truck,
+    User,
     Users,
     Wallet,
 } from '@lucide/vue';
@@ -119,6 +120,15 @@ const data = computed(() => props.dashboard);
 const isAdmin = computed(() => props.variant === 'admin');
 const isCashier = computed(() => props.variant === 'cashier');
 const isCustomer = computed(() => props.variant === 'user');
+const page = usePage();
+
+const userName = computed(() => {
+    const user = page.props.auth?.user as
+        | {first_name?: string; name?:string}
+        | undefined;
+    
+    return user?.first_name || user?.name?.split(' ')[0] || 'there';
+})
 
 const customerOrders = computed<Order[]>(() =>
     Array.isArray(props.dashboard.orders) ? props.dashboard.orders : [],
@@ -363,14 +373,14 @@ const customerOrderStatus = (order: Order): string =>
 <template>
     <Head title="Dashboard" />
 
-    <div class="space-y-6 p-4 md:p-6">
+    <div class="min-w-0 space-y-6 overflow-x-clip p-4 md:p-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold">Dashboard</h1>
                 <p class="text-muted-foreground text-sm">
-                    <template v-if="isAdmin"> Today at a glance </template>
+                    <template v-if="isAdmin">Hi {{ userName }}! Today at a glance </template>
                     <template v-else-if="isCashier">
-                        Sales overview for
+                        Hi {{ userName }}! Sales overview for
                         {{ periodLabels[period ?? 'today'] ?? 'today' }}
                     </template>
                     <template v-else>
@@ -402,8 +412,8 @@ const customerOrderStatus = (order: Order): string =>
 
         <!-- Admin dashboard -->
         <template v-if="isAdmin">
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Card>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-muted-foreground text-sm">
@@ -429,7 +439,7 @@ const customerOrderStatus = (order: Order): string =>
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-muted-foreground text-sm">
@@ -457,7 +467,7 @@ const customerOrderStatus = (order: Order): string =>
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-muted-foreground text-sm">
@@ -485,7 +495,7 @@ const customerOrderStatus = (order: Order): string =>
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-muted-foreground text-sm">
@@ -503,14 +513,15 @@ const customerOrderStatus = (order: Order): string =>
                 </Card>
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-3">
-                <Card class="lg:col-span-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <!-- Performance chart -->
+                <Card class="min-w-0 overflow-hidden lg:col-span-2">
                     <CardHeader
                         class="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0"
                     >
-                        <div>
+                        <div class="min-w-0">
                             <CardTitle class="flex items-center gap-2">
-                                <TrendingUp class="h-5 w-5" />
+                                <TrendingUp class="h-5 w-5 shrink-0" />
                                 Performance
                             </CardTitle>
                             <p class="text-muted-foreground mt-1 text-xs">
@@ -519,7 +530,7 @@ const customerOrderStatus = (order: Order): string =>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <div
-                                class="bg-muted inline-flex rounded-md p-1"
+                                class="bg-muted inline-flex max-w-full flex-wrap rounded-md p-1"
                                 role="group"
                                 aria-label="Performance period"
                             >
@@ -527,7 +538,7 @@ const customerOrderStatus = (order: Order): string =>
                                     v-for="option in quickReports"
                                     :key="option.value"
                                     type="button"
-                                    class="rounded px-3 py-1.5 text-sm font-medium transition-colors"
+                                    class="rounded px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm"
                                     :class="
                                         selectedReport === option.value
                                             ? 'bg-background text-foreground shadow-sm'
@@ -559,7 +570,7 @@ const customerOrderStatus = (order: Order): string =>
                             </select>
                         </div>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent class="min-w-0">
                         <div
                             class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm"
                         >
@@ -589,7 +600,7 @@ const customerOrderStatus = (order: Order): string =>
                                 </strong>
                             </span>
                         </div>
-                        <div class="overflow-x-auto">
+                        <div class="w-full max-w-full overflow-x-auto">
                             <div
                                 class="flex h-56 items-end gap-2 sm:gap-3"
                                 :class="
@@ -603,7 +614,7 @@ const customerOrderStatus = (order: Order): string =>
                                 <div
                                     v-for="bucket in salesData"
                                     :key="bucket.label"
-                                    class="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                                    class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
                                 >
                                     <span
                                         class="text-muted-foreground hidden text-[10px] sm:block"
@@ -645,17 +656,18 @@ const customerOrderStatus = (order: Order): string =>
                     </CardContent>
                 </Card>
 
-                <Card>
+                <!-- Orders by location chart -->
+                <Card class="min-w-0 overflow-hidden">
                     <CardHeader>
                         <CardTitle class="flex items-center gap-2">
-                            <MapPin class="h-5 w-5" />
+                            <MapPin class="h-5 w-5 shrink-0" />
                             Orders by location
                         </CardTitle>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent class="min-w-0">
                         <div
                             v-if="locationChart.total > 0"
-                            class="flex flex-col items-center gap-5 sm:flex-row"
+                            class="flex min-w-0 flex-col items-center gap-5 sm:flex-row"
                         >
                             <div
                                 class="relative h-40 w-40 shrink-0 rounded-full"
@@ -680,7 +692,7 @@ const customerOrderStatus = (order: Order): string =>
                                 <li
                                     v-for="location in locationChart.locations"
                                     :key="location.label"
-                                    class="flex items-center justify-between gap-3 text-sm"
+                                    class="flex min-w-0 items-center justify-between gap-3 text-sm"
                                 >
                                     <span
                                         class="flex min-w-0 items-center gap-2"
@@ -715,18 +727,19 @@ const customerOrderStatus = (order: Order): string =>
                 </Card>
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-2">
-                <Card>
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <!-- Top products -->
+                <Card class="min-w-0 overflow-hidden">
                     <CardHeader>
                         <CardTitle>Top products</CardTitle>
                     </CardHeader>
-                    <CardContent class="space-y-3">
+                    <CardContent class="min-w-0 space-y-3">
                         <div
                             v-for="(product, index) in data.top_products ?? []"
                             :key="`${product.name}-${index}`"
-                            class="flex items-start justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"
+                            class="flex min-w-0 items-start justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"
                         >
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 <p class="truncate text-sm font-medium">
                                     {{ product.name }}
                                 </p>
@@ -734,7 +747,7 @@ const customerOrderStatus = (order: Order): string =>
                                     {{ product.sold }} sold
                                 </p>
                             </div>
-                            <span class="text-sm font-semibold">
+                            <span class="shrink-0 text-sm font-semibold">
                                 {{ formatKes(product.revenue) }}
                             </span>
                         </div>
@@ -747,7 +760,8 @@ const customerOrderStatus = (order: Order): string =>
                     </CardContent>
                 </Card>
 
-                <Card>
+                <!-- Recent orders -->
+                <Card class="min-w-0 overflow-hidden">
                     <CardHeader
                         class="flex-row items-center justify-between space-y-0"
                     >
@@ -756,22 +770,26 @@ const customerOrderStatus = (order: Order): string =>
                             <Link href="/orders">View all</Link>
                         </Button>
                     </CardHeader>
-                    <CardContent class="space-y-3">
+                    <CardContent class="min-w-0 space-y-3">
                         <div
                             v-for="order in data.recent_orders ?? []"
                             :key="order.id"
-                            class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0"
+                            class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0"
                         >
-                            <div>
-                                <p class="text-sm font-medium">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium">
                                     {{ order.order_number }}
                                 </p>
-                                <p class="text-muted-foreground text-xs">
+                                <p
+                                    class="text-muted-foreground truncate text-xs"
+                                >
                                     {{ order.customer }} &middot;
                                     {{ order.date }}
                                 </p>
                             </div>
-                            <div class="flex items-center gap-3">
+                            <div
+                                class="flex shrink-0 items-center gap-3"
+                            >
                                 <Badge
                                     :variant="orderStatusVariant(order.status)"
                                 >
@@ -792,85 +810,85 @@ const customerOrderStatus = (order: Order): string =>
                 </Card>
             </div>
 
-            <Card>
+            <Card class="min-w-0 overflow-hidden">
                 <CardHeader>
                     <CardTitle>Store content</CardTitle>
                 </CardHeader>
                 <CardContent
-                    class="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3"
+                    class="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3"
                 >
                     <Link
                         href="/blogs"
-                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                        class="hover:bg-muted flex min-w-0 items-center justify-between gap-2 rounded-lg border p-3 transition-colors"
                     >
-                        <span class="flex items-center gap-2">
-                            <BookOpen class="h-4 w-4" />
-                            Blogs
+                        <span class="flex min-w-0 items-center gap-2">
+                            <BookOpen class="h-4 w-4 shrink-0" />
+                            <span class="truncate">Blogs</span>
                         </span>
-                        <span class="font-semibold">
+                        <span class="shrink-0 font-semibold">
                             {{ data.count_blogs ?? 0 }}
                         </span>
                     </Link>
                     <Link
                         href="/blog-categories"
-                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                        class="hover:bg-muted flex min-w-0 items-center justify-between gap-2 rounded-lg border p-3 transition-colors"
                     >
-                        <span class="flex items-center gap-2">
-                            <FolderTree class="h-4 w-4" />
-                            Blog categories
+                        <span class="flex min-w-0 items-center gap-2">
+                            <FolderTree class="h-4 w-4 shrink-0" />
+                            <span class="truncate">Blog categories</span>
                         </span>
-                        <span class="font-semibold">
+                        <span class="shrink-0 font-semibold">
                             {{ data.count_blog_categories ?? 0 }}
                         </span>
                     </Link>
                     <Link
                         href="/delivery-locations"
-                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                        class="hover:bg-muted flex min-w-0 items-center justify-between gap-2 rounded-lg border p-3 transition-colors"
                     >
-                        <span class="flex items-center gap-2">
-                            <MapPin class="h-4 w-4" />
-                            Delivery locations
+                        <span class="flex min-w-0 items-center gap-2">
+                            <MapPin class="h-4 w-4 shrink-0" />
+                            <span class="truncate">Delivery locations</span>
                         </span>
-                        <span class="font-semibold">
+                        <span class="shrink-0 font-semibold">
                             {{ data.count_delivery_locations ?? 0 }}
                         </span>
                     </Link>
                     <Link
                         href="/delivery-areas"
-                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                        class="hover:bg-muted flex min-w-0 items-center justify-between gap-2 rounded-lg border p-3 transition-colors"
                     >
-                        <span class="flex items-center gap-2">
-                            <Truck class="h-4 w-4" />
-                            Delivery areas
+                        <span class="flex min-w-0 items-center gap-2">
+                            <Truck class="h-4 w-4 shrink-0" />
+                            <span class="truncate">Delivery areas</span>
                         </span>
-                        <span class="font-semibold">
+                        <span class="shrink-0 font-semibold">
                             {{ data.count_delivery_areas ?? 0 }}
                         </span>
                     </Link>
                     <Link
                         href="/product-categories"
-                        class="hover:bg-muted flex items-center justify-between rounded-lg border p-3 transition-colors"
+                        class="hover:bg-muted flex min-w-0 items-center justify-between gap-2 rounded-lg border p-3 transition-colors"
                     >
-                        <span class="flex items-center gap-2">
-                            <Tags class="h-4 w-4" />
-                            Product categories
+                        <span class="flex min-w-0 items-center gap-2">
+                            <Tags class="h-4 w-4 shrink-0" />
+                            <span class="truncate">Product categories</span>
                         </span>
-                        <span class="font-semibold">
+                        <span class="shrink-0 font-semibold">
                             {{ data.count_product_categories ?? 0 }}
                         </span>
                     </Link>
                 </CardContent>
             </Card>
 
-            <div class="space-y-3">
+            <div class="min-w-0 space-y-3">
                 <div>
                     <h2 class="text-lg font-semibold">Overall performance</h2>
                     <p class="text-muted-foreground text-sm">
                         Since you started
                     </p>
                 </div>
-                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <Card>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <Card class="min-w-0 overflow-hidden">
                         <CardContent class="p-5">
                             <div
                                 class="flex items-center justify-between gap-2"
@@ -904,7 +922,7 @@ const customerOrderStatus = (order: Order): string =>
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card class="min-w-0 overflow-hidden">
                         <CardContent class="p-5">
                             <div
                                 class="flex items-center justify-between gap-2"
@@ -930,7 +948,7 @@ const customerOrderStatus = (order: Order): string =>
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card class="min-w-0 overflow-hidden">
                         <CardContent class="p-5">
                             <div
                                 class="flex items-center justify-between gap-2"
@@ -948,7 +966,7 @@ const customerOrderStatus = (order: Order): string =>
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card class="min-w-0 overflow-hidden">
                         <CardContent class="p-5">
                             <div
                                 class="flex items-center justify-between gap-2"
@@ -975,7 +993,7 @@ const customerOrderStatus = (order: Order): string =>
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card class="min-w-0 overflow-hidden">
                         <CardContent class="p-5">
                             <div class="flex items-center justify-between">
                                 <p class="text-muted-foreground text-sm">
@@ -1002,7 +1020,7 @@ const customerOrderStatus = (order: Order): string =>
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card class="min-w-0 overflow-hidden">
                         <CardContent class="p-5">
                             <div class="flex items-center justify-between">
                                 <p class="text-muted-foreground text-sm">
@@ -1038,7 +1056,7 @@ const customerOrderStatus = (order: Order): string =>
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card class="min-w-0 overflow-hidden">
                         <CardContent class="p-5">
                             <div class="flex items-center justify-between">
                                 <p class="text-muted-foreground text-sm">
@@ -1055,7 +1073,7 @@ const customerOrderStatus = (order: Order): string =>
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card class="min-w-0 overflow-hidden">
                         <CardContent class="p-5">
                             <div class="flex items-center justify-between">
                                 <p class="text-muted-foreground text-sm">
@@ -1082,8 +1100,8 @@ const customerOrderStatus = (order: Order): string =>
 
         <!-- Cashier dashboard -->
         <template v-else-if="isCashier">
-            <div class="grid gap-4 sm:grid-cols-3">
-                <Card>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <p class="text-muted-foreground text-sm">Revenue</p>
                         <p class="mt-2 text-2xl font-bold">
@@ -1091,7 +1109,7 @@ const customerOrderStatus = (order: Order): string =>
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <p class="text-muted-foreground text-sm">Orders</p>
                         <p class="mt-2 text-2xl font-bold">
@@ -1099,7 +1117,7 @@ const customerOrderStatus = (order: Order): string =>
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <p class="text-muted-foreground text-sm">Units sold</p>
                         <p class="mt-2 text-2xl font-bold">
@@ -1109,8 +1127,8 @@ const customerOrderStatus = (order: Order): string =>
                 </Card>
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-3">
-                <Card class="lg:col-span-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <Card class="min-w-0 overflow-hidden lg:col-span-2">
                     <CardHeader
                         class="flex-row items-center justify-between space-y-0"
                     >
@@ -1119,22 +1137,24 @@ const customerOrderStatus = (order: Order): string =>
                             <Link href="/orders">View all</Link>
                         </Button>
                     </CardHeader>
-                    <CardContent class="space-y-3">
+                    <CardContent class="min-w-0 space-y-3">
                         <div
                             v-for="order in data.recent_orders ?? []"
                             :key="order.id"
-                            class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0"
+                            class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0"
                         >
-                            <div>
-                                <p class="text-sm font-medium">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium">
                                     {{ order.order_number }}
                                 </p>
-                                <p class="text-muted-foreground text-xs">
+                                <p
+                                    class="text-muted-foreground truncate text-xs"
+                                >
                                     {{ order.customer }} &middot;
                                     {{ order.date }}
                                 </p>
                             </div>
-                            <div class="flex items-center gap-3">
+                            <div class="flex shrink-0 items-center gap-3">
                                 <Badge
                                     :variant="orderStatusVariant(order.status)"
                                 >
@@ -1154,15 +1174,15 @@ const customerOrderStatus = (order: Order): string =>
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardHeader>
                         <CardTitle>Top products</CardTitle>
                     </CardHeader>
-                    <CardContent class="space-y-3">
+                    <CardContent class="min-w-0 space-y-3">
                         <div
                             v-for="(product, index) in data.top_products ?? []"
                             :key="`${product.name}-${index}`"
-                            class="border-b pb-3 last:border-0 last:pb-0"
+                            class="min-w-0 border-b pb-3 last:border-0 last:pb-0"
                         >
                             <p class="truncate text-sm font-medium">
                                 {{ product.name }}
@@ -1185,8 +1205,8 @@ const customerOrderStatus = (order: Order): string =>
 
         <!-- Customer dashboard -->
         <template v-else>
-            <div class="grid gap-4 sm:grid-cols-3">
-                <Card>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <p class="text-muted-foreground text-sm">Orders</p>
                         <p class="mt-2 text-2xl font-bold">
@@ -1200,7 +1220,7 @@ const customerOrderStatus = (order: Order): string =>
                         </Link>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <p class="text-muted-foreground text-sm">Paid</p>
                         <p class="mt-2 text-2xl font-bold">
@@ -1208,7 +1228,7 @@ const customerOrderStatus = (order: Order): string =>
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardContent class="p-5">
                         <p class="text-muted-foreground text-sm">
                             Unpaid / pending
@@ -1220,8 +1240,8 @@ const customerOrderStatus = (order: Order): string =>
                 </Card>
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-3">
-                <Card class="lg:col-span-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <Card class="min-w-0 overflow-hidden lg:col-span-2">
                     <CardHeader
                         class="flex-row items-center justify-between space-y-0"
                     >
@@ -1230,24 +1250,26 @@ const customerOrderStatus = (order: Order): string =>
                             <Link href="/users-orders">View all</Link>
                         </Button>
                     </CardHeader>
-                    <CardContent class="space-y-4">
+                    <CardContent class="min-w-0 space-y-4">
                         <div
                             v-for="order in customerOrders"
                             :key="order.id"
-                            class="border-b pb-4 last:border-0 last:pb-0"
+                            class="min-w-0 border-b pb-4 last:border-0 last:pb-0"
                         >
                             <div
-                                class="flex flex-wrap items-center justify-between gap-2"
+                                class="flex min-w-0 flex-wrap items-center justify-between gap-2"
                             >
-                                <div>
-                                    <p class="text-sm font-semibold">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-semibold">
                                         {{ order.order_number }}
                                     </p>
                                     <p class="text-muted-foreground text-xs">
                                         {{ formatDate(order.created_at) }}
                                     </p>
                                 </div>
-                                <div class="flex items-center gap-2">
+                                <div
+                                    class="flex shrink-0 items-center gap-2"
+                                >
                                     <Badge
                                         :variant="
                                             customerOrderStatus(order) ===
@@ -1273,11 +1295,12 @@ const customerOrderStatus = (order: Order): string =>
                             </div>
                             <ul
                                 v-if="order.order_items?.length"
-                                class="text-muted-foreground mt-2 space-y-1 text-xs"
+                                class="text-muted-foreground mt-2 min-w-0 space-y-1 text-xs"
                             >
                                 <li
                                     v-for="item in order.order_items"
                                     :key="item.id"
+                                    class="break-words"
                                 >
                                     {{ item.title }} &times; {{ item.quantity }}
                                 </li>
@@ -1292,7 +1315,7 @@ const customerOrderStatus = (order: Order): string =>
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card class="min-w-0 overflow-hidden">
                     <CardHeader
                         class="flex-row items-center justify-between space-y-0"
                     >
@@ -1301,22 +1324,24 @@ const customerOrderStatus = (order: Order): string =>
                             <Link href="/users-reviews">View all</Link>
                         </Button>
                     </CardHeader>
-                    <CardContent class="space-y-4">
+                    <CardContent class="min-w-0 space-y-4">
                         <div
                             v-for="review in data.reviews ?? []"
                             :key="review.id"
-                            class="border-b pb-4 last:border-0 last:pb-0"
+                            class="min-w-0 border-b pb-4 last:border-0 last:pb-0"
                         >
                             <div
-                                class="flex items-center justify-between gap-2"
+                                class="flex min-w-0 items-center justify-between gap-2"
                             >
-                                <p class="truncate text-sm font-medium">
+                                <p class="min-w-0 truncate text-sm font-medium">
                                     {{
                                         review.product?.title ||
                                         'Deleted product'
                                     }}
                                 </p>
-                                <span class="flex items-center gap-1 text-xs">
+                                <span
+                                    class="flex shrink-0 items-center gap-1 text-xs"
+                                >
                                     <Star
                                         class="h-3.5 w-3.5 fill-amber-400 text-amber-400"
                                     />
@@ -1324,7 +1349,7 @@ const customerOrderStatus = (order: Order): string =>
                                 </span>
                             </div>
                             <p
-                                class="text-muted-foreground mt-1 line-clamp-2 text-xs"
+                                class="text-muted-foreground mt-1 line-clamp-2 text-xs break-words"
                             >
                                 {{ review.review }}
                             </p>
